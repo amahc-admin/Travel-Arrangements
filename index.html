@@ -18965,7 +18965,7 @@ function flightRows(t=cur){const d=travellerNames(t)[0];
   return (t.t.legs||[]).filter(l=>legKind(l.what)==='flight'&&(l.flight||l.airline||l.ref||l.day)).map(l=>({status:l.status,who:l.person||d,dir:legDir(l.what),airline:l.airline||'',flight:l.flight||'',date:l.day||'',from:l.from||'',to:l.to||'',dep:l.local||'',arr:l.arr||'',ref:l.ref||'',seat:l.seat||'',bags:l.bags||''}))}
 // Hotels and reservations for the brief, built from the legs (one person's, or everyone's)
 function hotelRows(t=cur,pname=''){const d=travellerNames(t)[0], seen=new Set();
-  return (t.t.legs||[]).filter(l=>legKind(l.what)==='hotel'&&(l.hname||l.where)&&(!pname||(l.person||d)===pname)).map(l=>({name:l.hname||l.where,nights:l.nights||'',addrEn:l.hname?l.where||'':'',addrLocal:l.addrLocal||''}))
+  return (t.t.legs||[]).filter(l=>legKind(l.what)==='hotel'&&(l.hname||l.where)&&(!pname||(l.person||d)===pname)).map(l=>{const nm=l.hname||l.where; let ad=l.hname?l.where||'':''; if(ad&&nm&&ad.toLowerCase().startsWith(nm.toLowerCase())&&/^\s*(,|$)/.test(ad.slice(nm.length)))ad=ad.slice(nm.length).replace(/^[\s,]+/,''); return {name:nm,nights:l.nights||'',addrEn:ad,addrLocal:l.addrLocal||''}})
     .filter(x=>{const k=(x.name+'|'+x.addrEn).toLowerCase(); if(seen.has(k))return false; seen.add(k); return true})}
 function resvRows(t=cur,pname=''){const all=travellerNames(t), d=all[0], g=new Map();
   (t.t.legs||[]).filter(l=>legKind(l.what)==='booking'&&(l.rname||l.where||l.ref||l.day)).forEach(l=>{const k=[l.what,(l.rname||l.where||'').toLowerCase(),l.day||'',l.local||''].join('|');
@@ -19024,6 +19024,21 @@ function flyGuideHTML(pname){
       `<b>If something goes wrong</b> (delay, missed flight, lost bag): call ${esc(name)}${A?` on <b>${A.phone}</b>`:''} and message Anj straight away.`];
     return `<div class="bd-guide"><div class="bd-gh">${esc(l.what)} · ${esc(dayLabel(l.day))} · ${esc(fno)} at ${esc(t12(dep))}</div><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol></div>`});
   return `<h2>Your flight day, step by step</h2>${blocks.join('')}`;
+}
+// One person's days at a glance, from their own legs: flights, hotel, bookings and meetings, in order
+function personDaysHTML(pname){
+  const d0=travellerNames(cur)[0], short=s=>String(s||'').split(',')[0].trim();
+  const legs=(cur.t.legs||[]).filter(l=>(l.person||d0)===pname&&/^\d{4}-\d\d-\d\d$/.test(l.day||'')&&!/lounge/i.test(l.what||''))
+    .filter(l=>legKind(l.what)||/meeting|event|factory|visit|train/i.test(l.what||''))
+    .sort((a,b)=>(a.day+(a.local||'')).localeCompare(b.day+(b.local||'')));
+  if(!legs.length)return '';
+  const by={}; legs.forEach(l=>{(by[l.day]=by[l.day]||[]).push(l)});
+  const lbl=l=>{const k=legKind(l.what), tm=l.local?` ${t12(l.local)}`:'';
+    if(k==='flight')return `${l.flight||'Flight'}${l.to?` to ${short(l.to)}`:legDir(l.what)==='Return'?' home':''}${tm}`;
+    if(k==='hotel')return `Check in at ${short(l.hname||l.where)||'the hotel'}`;
+    if(k==='booking')return `${short(l.rname)||l.what}${l.rname&&l.what&&!short(l.rname).toLowerCase().includes(l.what.toLowerCase())?` (${l.what.toLowerCase()})`:''}${tm}`;
+    return `${l.what}${tm}`};
+  return `<li>Your days:<ul>${Object.keys(by).sort().map(d=>`<li>${esc(dayLabel(d))}: ${by[d].map(l=>esc(lbl(l))).join(' · ')}</li>`).join('')}</ul></li>`;
 }
 function flightsBriefHTML(pname){
   const rows=flightRows().filter(r=>!pname||r.who===pname).sort((a,b)=>((a.date||'')+(a.dep||'')+(a.who||'')).localeCompare((b.date||'')+(b.dep||'')+(b.who||'')));
@@ -19498,7 +19513,9 @@ function briefBody(pi=null){
   const resv=resvRows(cur,pname);
   const rooms=(t.rooming||[]).filter(r=>(r.hotel||r.guests)&&(!P||personMatch(r.guests,pname)));
   const fmt=d=>{if(!d)return '';const x=new Date(d+'T00:00');return isNaN(x)?d:x.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
-  const dates=(f.dateOut||f.dateBack)?`${fmt(f.dateOut)} to ${fmt(f.dateBack)}`:'';
+  const myDays=P?(t.legs||[]).filter(l=>(l.person||travellerNames(cur)[0])===pname).flatMap(l=>[l.day,legKind(l.what)==='hotel'?l.out:'']).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d||'')).sort():[];
+  const dOut=myDays[0]||f.dateOut, dBack=myDays[myDays.length-1]||f.dateBack;
+  const dates=(dOut||dBack)?`${fmt(dOut)} to ${fmt(dBack)}`:'';
   const rowsOf=(arr,cols)=>arr.filter(r=>cols.some(c=>r[c])).map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c]||'')}</td>`).join('')}</tr>`).join('');
   const hotels=hotelRows(cur,pname);
   const contacts=(t.contacts||[]).filter(c=>c.person||c.phone).map(c=>({...c}));
@@ -19522,14 +19539,15 @@ function briefBody(pi=null){
   :(f.china==='Yes'?`<table><tr><th>Name</th><th>Mobile</th><th>WhatsApp / WeChat</th></tr>${rowsOf(t.travellers||[],['name','mobile','chat'])}</table>`:`<table><tr><th>Name</th><th>Mobile</th><th>Email</th></tr>${rowsOf(t.travellers||[],['name','mobile','email'])}</table>`)}
   <h2>At a glance</h2>
   <ul><li>Purpose: ${B(f.purpose)}</li>
-  ${(()=>{const ds=tripDates(cur).filter(d=>cur.dp&&cur.dp[d]&&((cur.dp[d].tags||[]).length||cur.dp[d].note));
+  ${P?personDaysHTML(pname):''}
+  ${P?'':(()=>{const ds=tripDates(cur).filter(d=>cur.dp&&cur.dp[d]&&((cur.dp[d].tags||[]).length||cur.dp[d].note));
      if(ds.length)return `<li>Each day:<ul>${ds.map(d=>{const e=cur.dp[d];return `<li>${esc(dayLabel(d))}: ${esc((e.tags||[]).join(', '))}${e.note?`${(e.tags||[]).length?' · ':''}${esc(e.note)}`:''}</li>`}).join('')}</ul></li>`;
      return f.days?`<li>Days: ${esc(f.days)}</li>`:'';})()}
-  ${(()=>{const fx=Object.keys(cur.times||{}).sort().filter(d=>cur.times[d].kind==='Fixed');
+  ${P?'':(()=>{const fx=Object.keys(cur.times||{}).sort().filter(d=>cur.times[d].kind==='Fixed');
      return fx.length?`<li>Fixed times:<ul>${fx.flatMap(d=>{const t=cur.times[d]; return [t,...(t.more||[])].filter(x=>x.time||x.note).sort((a,b)=>(a.time||'').localeCompare(b.time||'')).map(x=>`<li>${esc(dayLabel(d))}${x.time?` ${esc(x.time)}`:''}${x.note?`: ${esc(x.note)}`:''}</li>`)}).join('')}</ul></li>`:'';})()}
   ${team||flightRows().length||!(f.outFlight||f.backFlight)?'':`<li>Out: ${B(f.outDay)}, ${B(f.outFlight)}, ${B(f.outDep)} → ${B(f.outArr)} (${B(f.outSyd)} Sydney)</li>
   <li>Back: ${B(f.backDay)}, ${B(f.backFlight)}, ${B(f.backDep)} → ${B(f.backArr)} Sydney</li>`}
-  <li>Staying: ${hotels.length?hotels.map(h=>`${esc(h.name)}${h.nights?`, ${esc(h.nights)} nights`:''}${h.addrEn?`, ${esc(h.addrEn)}`:''}${h.addrLocal?` / ${esc(h.addrLocal)}`:''}`).join('; '):'<span class="blank">[hotel]</span>'}</li></ul>
+  <li>Staying: ${hotels.length?hotels.map(h=>`${esc(h.name)}${h.nights?`, ${esc(h.nights)} night${String(h.nights).trim()==='1'?'':'s'}`:''}${h.addrEn?`, ${esc(h.addrEn)}`:''}${h.addrLocal?` / ${esc(h.addrLocal)}`:''}`).join('; '):'<span class="blank">[hotel]</span>'}</li></ul>
   ${rooms.length?`<h2>${P?'Your room':'Rooming list'}</h2><table><tr><th>Hotel</th><th>Room</th><th>Guests</th><th>Check-in</th><th>Check-out</th><th>Ref</th></tr>${rooms.map(r=>`<tr><td>${esc(r.hotel||'')}</td><td>${esc(r.room||'')}</td><td>${esc(r.guests||'')}</td><td>${esc(fdate(r.in))}</td><td>${esc(fdate(r.out))}</td><td>${esc(r.ref||'')}</td></tr>`).join('')}</table>`:''}
   ${resv.length?`<h2>Reservations</h2><table><tr><th>Date</th><th>Time</th><th>What</th><th>Name</th><th>People</th><th>For</th><th>Ref</th></tr>${resv.map(r=>`<tr><td>${esc(fdate(r.date))}</td><td>${esc(t12(r.time||''))}</td><td>${esc(r.type||'')}</td><td>${esc(r.name||'')}${(r.status||'Gap')==='Gap'?' <span class="blank">(not booked yet)</span>':''}</td><td>${esc(r.size||'')}</td><td>${esc(r.for||'Everyone')}</td><td>${esc(r.ref||'')}</td></tr>`).join('')}</table>`:''}
   ${(()=>{zones=legZones(cur); allSyd=(t.legs||[]).every(l=>{const s=sydOf(l,zones); return !s||s.same}); return ''})()}
