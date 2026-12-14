@@ -19450,7 +19450,12 @@ function briefBody(pi=null){
   const dates=(f.dateOut||f.dateBack)?`${fmt(f.dateOut)} to ${fmt(f.dateBack)}`:'';
   const rowsOf=(arr,cols)=>arr.filter(r=>cols.some(c=>r[c])).map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c]||'')}</td>`).join('')}</tr>`).join('');
   const hotels=hotelRows(cur,pname);
-  const contacts=(t.contacts||[]).filter(c=>c.person||c.phone);
+  const contacts=(t.contacts||[]).filter(c=>c.person||c.phone).map(c=>({...c}));
+  // The hotel's front desk comes from the hotel leg: name a nameless front-desk row, or add one
+  {const dg=v=>String(v||'').replace(/\D/g,''), d0=travellerNames(cur)[0];
+   (t.legs||[]).filter(l=>legKind(l.what)==='hotel'&&l.desk&&(!pname||(l.person||d0)===pname)).forEach(l=>{const nm=l.hname||l.where||'Hotel';
+     const m=contacts.find(c=>dg(c.phone)&&dg(c.phone)===dg(l.desk)); if(m){if(!m.person)m.person=nm}
+     else if(!contacts.some(c=>c.person===nm&&/hotel|front desk/i.test(c.role||'')))contacts.unshift({person:nm,role:'Hotel front desk',when:'',phone:l.desk})})}
   const ckIn=f.checkinTime?` at ${esc(f.checkinTime)}`:'';
   const decisions=(t.decisions||[]).filter(d=>d.decision);
   const kindTxt=f.kind==='Personal'?'Personal trip':team?'Team trip':'Business trip';
@@ -19512,15 +19517,18 @@ async function downloadPdf(pi=null){
   try{
     const er=el.getBoundingClientRect(), links=[...el.querySelectorAll('a[href^="http"]')].map(a=>({url:a.href,rects:[...a.getClientRects()].map(r=>({x:r.left-er.left,y:r.top-er.top,w:r.width,h:r.height}))}));
     // Safe places to start a new page: before a section, a table row, a list step or a paragraph (never mid-line)
+    // Short tables (up to 8 rows) and short lists move to the next page whole, with their heading
     const cuts=[...el.querySelectorAll('h2,.bd-guide,.bd-foot,li,p,table tr')].filter(n=>{
-      if(n.tagName==='TR'){const rs=[...n.closest('table').rows]; return rs.indexOf(n)>1}
-      if(n.tagName==='LI'||n.tagName==='P')return !n.closest('table'); return true}).map(n=>n.getBoundingClientRect().top-er.top);
+      if(n.tagName==='TR'){const rs=[...n.closest('table').rows]; return rs.length>8&&rs.indexOf(n)>1}
+      if(n.tagName==='LI'){const ul=n.parentElement; return !n.closest('table')&&!(ul.closest('li')&&ul.children.length<=6)&&n!==ul.firstElementChild}
+      if(n.tagName==='P')return !n.closest('table'); return true}).map(n=>n.getBoundingClientRect().top-er.top);
+    // A heading never ends a page: cutting just before a heading also covers what follows it
     const canvas=await html2canvas(el,{scale:2,backgroundColor:'#F4F2EC',useCORS:true});
     const {jsPDF}=window.jspdf; const pdf=new jsPDF({unit:'pt',format:'a4'});
     const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight();
     const sc=canvas.width/er.width, pxPerPage=Math.floor(canvas.width*ph/pw), cutPx=[...new Set(cuts.map(c=>Math.round(c*sc)))].sort((a,b)=>a-b);
     const starts=[]; for(let y=0;y<canvas.height;){starts.push(y); const lim=y+pxPerPage; if(lim>=canvas.height)break;
-      const ok=cutPx.filter(c=>c>y+pxPerPage*0.4&&c<=lim); y=ok.length?ok[ok.length-1]-Math.round(6*sc):lim}
+      const ok=cutPx.filter(c=>c>y+pxPerPage*0.4&&c<=lim); y=ok.length?ok[ok.length-1]:lim}
     starts.forEach((y,page)=>{
       const h=Math.min((starts[page+1]??canvas.height)-y,pxPerPage);
       const c=document.createElement('canvas'); c.width=canvas.width; c.height=pxPerPage;
