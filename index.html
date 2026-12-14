@@ -310,6 +310,9 @@ body.noselect{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .lc-del{align-self:start;margin-top:1.75rem}
 .lc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:.85rem .75rem;margin-top:.85rem}
 .lc-wide{grid-column:1/-1}
+.lc-auto{display:flex;flex-direction:column;justify-content:center;min-height:2.6rem;padding:.35rem .7rem;border-radius:10px;background:var(--soft);color:var(--ink)}
+.lc-auto b{font-size:1rem}
+.lc-auto small,.lc-autohint{font-size:.75rem;color:var(--muted)}
 .lc-kind{margin-top:1rem;padding:.85rem 1rem 1rem;border-radius:14px;background:var(--surface);border:1.5px solid var(--line)}
 .lc-kind .lc-grid{margin-top:.25rem}
 .lc-more{margin-top:1rem;padding-top:.85rem;border-top:1px dashed var(--line)}
@@ -432,6 +435,54 @@ const LEG_DETAILS={
   booking:[{k:'rname',label:'Venue or booking name'},{k:'size',label:'People'},{k:'link',label:'Link'},{k:'deposit',label:'Deposit or price'},{k:'cancel',label:'Cancel by'}]};
 const LEG_DETAIL_TITLES={flight:'Flight details',hotel:'Hotel details',booking:'Booking details'};
 const BOOKING_LEGS=['Dinner','Event','Activity','Tour','Transport','Restaurant','Party venue'];
+// ---------- time zones: work out each leg's Sydney time from where it happens ----------
+const AU_TZ=[['Australia/Brisbane',/\b(QLD)\b/,/queensland|brisbane|gold coast|coolangatta|broadbeach|surfers paradise|southport|burleigh|bilinga|sunshine coast|maroochydore|noosa|cairns|townsville|ipswich|toowoomba|mackay|rockhampton|hamilton island|whitsunday|airlie beach|the star gold coast/i],
+  ['Australia/Melbourne',/\b(VIC)\b/,/victoria\b|melbourne|tullamarine|geelong|avalon airport|ballarat|bendigo/i],
+  ['Australia/Adelaide',/\b(SA)\b/,/south australia|adelaide/i],
+  ['Australia/Perth',/\b(WA)\b/,/western australia|perth|fremantle/i],
+  ['Australia/Darwin',/\b(NT)\b/,/northern territory|darwin|alice springs|uluru/i],
+  ['Australia/Hobart',/\b(TAS)\b/,/tasmania|hobart|launceston/i],
+  ['Australia/Sydney',/\b(NSW|ACT)\b/,/new south wales|sydney|kingsford smith|mascot|newcastle|wollongong|byron bay|canberra|st peters/i]];
+const CITY_TZ={'Las Vegas':'America/Los_Angeles','Los Angeles':'America/Los_Angeles','San Francisco':'America/Los_Angeles','Seattle':'America/Los_Angeles','Vancouver':'America/Vancouver',
+  'New York':'America/New_York','Atlanta':'America/New_York','Orlando':'America/New_York','Toronto':'America/Toronto','Chicago':'America/Chicago','Dallas':'America/Chicago','Honolulu':'Pacific/Honolulu',
+  'Jakarta':'Asia/Jakarta','Surabaya':'Asia/Jakarta','Bali (Denpasar)':'Asia/Makassar'};
+const COUNTRY_TZ={'China':'Asia/Shanghai','Hong Kong':'Asia/Hong_Kong','Macau':'Asia/Macau','Taiwan':'Asia/Taipei','Japan':'Asia/Tokyo','South Korea':'Asia/Seoul','Singapore':'Asia/Singapore',
+  'Malaysia':'Asia/Kuala_Lumpur','Thailand':'Asia/Bangkok','Vietnam':'Asia/Ho_Chi_Minh','Cambodia':'Asia/Phnom_Penh','Philippines':'Asia/Manila','India':'Asia/Kolkata','New Zealand':'Pacific/Auckland',
+  'United Arab Emirates':'Asia/Dubai','Qatar':'Asia/Qatar','United Kingdom':'Europe/London','Ireland':'Europe/Dublin','Portugal':'Europe/Lisbon','France':'Europe/Paris','Germany':'Europe/Berlin',
+  'Italy':'Europe/Rome','Spain':'Europe/Madrid','Netherlands':'Europe/Amsterdam','Switzerland':'Europe/Zurich','Austria':'Europe/Vienna','Denmark':'Europe/Copenhagen','Sweden':'Europe/Stockholm',
+  'Greece':'Europe/Athens','Turkey':'Europe/Istanbul'};
+const TZ_PLACE={'Australia/Brisbane':'Queensland','Australia/Melbourne':'Melbourne','Australia/Adelaide':'Adelaide','Australia/Perth':'Perth','Australia/Darwin':'Darwin','Australia/Hobart':'Hobart','Australia/Sydney':'Sydney'};
+function tzOf(text){const s=String(text||'').trim(); if(!s)return null;
+  for(const [tz,ab] of AU_TZ)if(ab.test(s))return tz;
+  for(const [tz,,re] of AU_TZ)if(re.test(s))return tz;
+  for(const part of [s,...s.split(/[,;()]+/).map(x=>x.trim())]){const c=part&&findCity(part); if(c)return CITY_TZ[c.name]||COUNTRY_TZ[c.country]||null}
+  const low=s.toLowerCase();
+  // a known city named anywhere in the text, e.g. "Conrad Shenzhen" or "Auckland Airport"
+  for(const c of CITY_DATA)for(const k of c.keys){if(!k||k.length<3)continue; const ascii=/^[\x00-\x7f]+$/.test(k);
+    if(ascii?new RegExp('(^|[^a-z])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z]|$)').test(low):s.includes(k))return CITY_TZ[c.name]||COUNTRY_TZ[c.country]||null}
+  for(const k of Object.keys(COUNTRY_TZ))if(low.includes(k.toLowerCase()))return COUNTRY_TZ[k];
+  for(const k of Object.keys(CITY_TZ))if(low.includes(k.toLowerCase()))return CITY_TZ[k];
+  return null}
+function tzOffsetMin(ts,tz){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(ts)).map(x=>[x.type,x.value]));
+  return (Date.UTC(+p.year,+p.month-1,+p.day,+p.hour%24,+p.minute)-Math.floor(ts/60000)*60000)/60000}
+function wallIn(day,time,tz,outTz){const [y,mo,d]=day.split('-').map(Number), [H,M]=time.split(':').map(Number); let ts=Date.UTC(y,mo-1,d,H,M);
+  for(let i=0;i<3;i++)ts=Date.UTC(y,mo-1,d,H,M)-tzOffsetMin(ts,tz)*60000;
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:outTz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(ts)).map(x=>[x.type,x.value]));
+  return {day:`${p.year}-${p.month}-${p.day}`,time:`${String(+p.hour%24).padStart(2,'0')}:${p.minute}`}}
+// Where each of a person's legs happens: its own place if it names one, else where they were after the leg before
+function legZones(t=cur){const T=t.t, d0=travellerNames(t)[0], home=p=>tzOf(((T.travellers||[]).find(r=>r.name===p)||{}).from)||'Australia/Sydney';
+  const dest=(t.f.destination||'').split(/[,;]+/).map(tzOf).find(Boolean), out=new Map(), at={};
+  (T.legs||[]).forEach(l=>{const p=l.person||d0; if(!(p in at))at[p]=home(p); const k=legKind(l.what);
+    if(k==='flight'){const dep=tzOf(l.from)||tzOf(l.where)||at[p]; out.set(l,dep); at[p]=tzOf(l.to)||(legDir(l.what)==='Return'?home(p):dest)||at[p]}
+    else{const here=tzOf(l.where)||tzOf(l.hname)||at[p]; out.set(l,here); at[p]=here}});
+  return out}
+function sydOf(l,zones){if(!/^\d{4}-\d\d-\d\d$/.test(l.day||'')||!/^\d\d:\d\d/.test(l.local||''))return null; const tz=(zones||legZones()).get(l); if(!tz)return null;
+  try{const s=wallIn(l.day,l.local.slice(0,5),tz,'Australia/Sydney'); return {...s,tz,same:s.time===l.local.slice(0,5)&&s.day===l.day}}catch(e){return null}}
+function sydText(l,zones){const s=sydOf(l,zones); if(!s)return l.syd?t12(l.syd):''; return t12(s.time)+(s.day!==l.day?` (${dayLabel(s.day).split(',')[0]})`:'')}
+function sydFieldHTML(ri){const l=cur.t.legs[ri], s=l&&sydOf(l);
+  if(s)return `<div class="lc-auto"><b>${esc(sydText(l))}</b><small>Automatic, from ${esc(TZ_PLACE[s.tz]||s.tz.split('/').pop().replace(/_/g,' '))} time${s.same?' (same as Sydney)':''}</small></div>`;
+  return `<input type="time" data-t="legs" data-r="${ri}" data-c="syd" aria-label="Sydney time row ${ri+1}" value="${esc(l.syd||'')}"><small class="lc-autohint">Fills in by itself once the day, local time and place are set</small>`}
+function refreshSyd(){document.querySelectorAll('[data-sydauto]').forEach(el=>{if(!el.contains(document.activeElement))el.innerHTML=sydFieldHTML(+el.dataset.sydauto)})}
 function legKind(w){w=w||''; if(/^flight/i.test(w))return 'flight'; if(w==='Hotel')return 'hotel'; if(BOOKING_LEGS.includes(w))return 'booking'; return ''}
 function legDir(w){return /home/i.test(w||'')?'Return':/between/i.test(w||'')?'Between cities':'Out'}
 function dirWhat(d){return d==='Return'?'Flight home':d==='Between cities'?'Flight between cities':'Flight out'}
@@ -19173,7 +19224,7 @@ function legCardsHTML(b,rows,LP,optBtn){
   let pos=0;
   const cards=rows.map((r,ri)=>{ if(LP&&r.person!==LP)return '';
     const custom=c=>c.k==='what'&&(r.what==='Other'||!LEG_TYPES.includes(r.what))?`<input type="text" class="lc-other" data-legwhat="${ri}" value="${esc(r.what==='Other'?'':r.what)}" placeholder="Type what this leg is, e.g. Visa appointment" aria-label="What this leg is">`:'';
-    const field=c=>`<label class="f lc-f ${wide.includes(c.k)?'lc-wide':''}">${esc(c.label)}${cellInput(b,c,r,ri)}${custom(c)}</label>`;
+    const field=c=>c.k==='syd'&&b.key==='legs'?`<div class="f lc-f">${esc(c.label)}<div data-sydauto="${ri}">${sydFieldHTML(ri)}</div></div>`:`<label class="f lc-f ${wide.includes(c.k)?'lc-wide':''}">${esc(c.label)}${cellInput(b,c,r,ri)}${custom(c)}</label>`;
     const extra=(r.extra||[]).map((x,i)=>`<div class="lx-row"><input type="text" list="lxIdeas" data-lx="${ri}:${i}:k" value="${esc(x.k)}" placeholder="Field, e.g. Seat" aria-label="Field name"><input type="text" data-lx="${ri}:${i}:v" value="${esc(x.v)}" placeholder="Detail" aria-label="${esc(x.k||'Field')} detail"><button class="del" data-lxdel="${ri}:${i}" aria-label="Remove field ${esc(x.k)}">×</button></div>`).join('');
     const files=(r.files||[]).map((f,i)=>`<span class="lf-chip"><a href="${esc(f.url)}" target="_blank" rel="noopener" title="${esc(f.name)}">${esc(f.name)}</a><button class="del" data-lfdel="${ri}:${i}" aria-label="Remove ${esc(f.name)}">×</button></span>`).join('');
     pos++;
@@ -19458,6 +19509,7 @@ function briefBody(pi=null){
      else if(!contacts.some(c=>c.person===nm&&/hotel|front desk/i.test(c.role||'')))contacts.unshift({person:nm,role:'Hotel front desk',when:'',phone:l.desk})})}
   const ckIn=f.checkinTime?` at ${esc(f.checkinTime)}`:'';
   const decisions=(t.decisions||[]).filter(d=>d.decision);
+  let zones=null, allSyd=false;
   const kindTxt=f.kind==='Personal'?'Personal trip':team?'Team trip':'Business trip';
   return `<div class="bd-top"><span>A Man &amp; His Cave</span><span>Trip brief${P?' · Personal':''}</span></div>
   <div class="bd-hero"><p class="bd-eye">${P?`Prepared for ${esc(pname)}`:team?'Whole team':'Trip brief'}</p><h1>${B(f.destination||f.tripName)}</h1>
@@ -19480,9 +19532,10 @@ function briefBody(pi=null){
   <li>Staying: ${hotels.length?hotels.map(h=>`${esc(h.name)}${h.nights?`, ${esc(h.nights)} nights`:''}${h.addrEn?`, ${esc(h.addrEn)}`:''}${h.addrLocal?` / ${esc(h.addrLocal)}`:''}`).join('; '):'<span class="blank">[hotel]</span>'}</li></ul>
   ${rooms.length?`<h2>${P?'Your room':'Rooming list'}</h2><table><tr><th>Hotel</th><th>Room</th><th>Guests</th><th>Check-in</th><th>Check-out</th><th>Ref</th></tr>${rooms.map(r=>`<tr><td>${esc(r.hotel||'')}</td><td>${esc(r.room||'')}</td><td>${esc(r.guests||'')}</td><td>${esc(fdate(r.in))}</td><td>${esc(fdate(r.out))}</td><td>${esc(r.ref||'')}</td></tr>`).join('')}</table>`:''}
   ${resv.length?`<h2>Reservations</h2><table><tr><th>Date</th><th>Time</th><th>What</th><th>Name</th><th>People</th><th>For</th><th>Ref</th></tr>${resv.map(r=>`<tr><td>${esc(fdate(r.date))}</td><td>${esc(t12(r.time||''))}</td><td>${esc(r.type||'')}</td><td>${esc(r.name||'')}${(r.status||'Gap')==='Gap'?' <span class="blank">(not booked yet)</span>':''}</td><td>${esc(r.size||'')}</td><td>${esc(r.for||'Everyone')}</td><td>${esc(r.ref||'')}</td></tr>`).join('')}</table>`:''}
+  ${(()=>{zones=legZones(cur); allSyd=(t.legs||[]).every(l=>{const s=sydOf(l,zones); return !s||s.same}); return ''})()}
   <h2>Door to door, day by day</h2>
   <table><tr>${multi&&!pname?'<th>Person</th>':''}<th>Day</th><th>Local</th><th>Sydney</th><th>What</th><th>Where</th><th>Driver or contact</th><th>Booked or confirmed by</th><th>Ref</th></tr>
-  ${(t.legs||[]).filter(l=>!pname||(l.person?l.person===pname:personMatch(l.who,pname))).sort((a,b)=>multi&&!pname?((a.person||'').localeCompare(b.person||'')):0).map(l=>`<tr>${multi&&!pname?`<td>${esc(l.person||'')}</td>`:''}<td>${esc(/^\d{4}-\d\d-\d\d$/.test(l.day||'')?dayLabel(l.day):l.day)}</td><td>${esc(t12(l.local))}</td><td>${esc(t12(l.syd))}</td><td>${esc(l.what)}${legExtrasBrief(l)}</td><td>${esc(l.where)}</td><td>${esc(l.who)}</td><td>${l.status==='Gap'?'<span class="blank">Not yet covered</span>':l.status==='Jaya sorting'?'You (sorting it yourself)':esc(l.by)}</td><td>${esc(l.ref)}</td></tr>`).join('')}</table>
+  ${(t.legs||[]).filter(l=>!pname||(l.person?l.person===pname:personMatch(l.who,pname))).sort((a,b)=>multi&&!pname?((a.person||'').localeCompare(b.person||'')):0).map(l=>`<tr>${multi&&!pname?`<td>${esc(l.person||'')}</td>`:''}<td>${esc(/^\d{4}-\d\d-\d\d$/.test(l.day||'')?dayLabel(l.day):l.day)}</td><td>${esc(t12(l.local))}</td><td>${esc(allSyd?'':sydText(l,zones))}</td><td>${esc(l.what)}${legExtrasBrief(l)}</td><td>${esc(l.where)}</td><td>${esc(l.who)}</td><td>${l.status==='Gap'?'<span class="blank">Not yet covered</span>':l.status==='Jaya sorting'?'You (sorting it yourself)':esc(l.by)}</td><td>${esc(l.ref)}</td></tr>`).join('')}</table>
   ${docsBrief(t,pname,multi)}
   <h2>Who meets you and who to call</h2>
   <table><tr><th>Person</th><th>Role</th><th>When and where</th><th>Phone / WeChat / WhatsApp</th></tr>${contacts.map(c=>`<tr><td>${esc(c.person)}</td><td>${esc(c.role)}</td><td>${esc(c.when)}</td><td>${esc(c.phone)}</td></tr>`).join('')}
@@ -19576,7 +19629,7 @@ document.addEventListener('input',e=>{
     const sm=document.querySelector(`[data-expforsum="${i}"]`); if(sm)sm.textContent=expFor(x); queueSave(); expDocSoon(); return}
   if(el.dataset.exp!==undefined){const [i,k]=el.dataset.exp.split('|'); expensesList()[+i][k]=el.value; queueSave(); expDocSoon(); const sm=$('#expSum'); if(sm)sm.innerHTML=expSummaryHTML(); return}
   if(el.dataset.lx!==undefined){const [ri,i,k]=el.dataset.lx.split(':'); const x=cur.t.legs[+ri].extra[+i]; x[k]=el.value; queueSave(); return}
-  if(el.dataset.t!==undefined){const row=cur.t[el.dataset.t][+el.dataset.r]; row[el.dataset.c]=el.value;
+  if(el.dataset.t!==undefined){const row=cur.t[el.dataset.t][+el.dataset.r]; row[el.dataset.c]=el.value; if(el.dataset.t==='legs'&&el.dataset.c!=='syd')setTimeout(refreshSyd,0);
     if((el.dataset.t==='flights'||el.dataset.t==='legs')&&el.dataset.c==='ref'&&el.value.trim()&&(row.status||'Gap')==='Gap'){row.status='Booked'; const ss=el.closest('tr,.legcard').querySelector('[data-c="status"]'); if(ss)ss.value='Booked'; el.closest('tr,.legcard').classList.remove('is-gap')}
     if(el.dataset.c==='status'){el.closest('tr,.legcard').classList.toggle('is-gap',el.value==='Gap')}
     if(el.dataset.t==='legs'&&el.dataset.c==='what'){queueSave(); refreshDerived(); renderStep(); const o=document.querySelector(`[data-legwhat="${el.dataset.r}"]`); if(o)o.focus(); return}
