@@ -190,6 +190,10 @@ pre.msg{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
 .briefdoc .blank{color:#B4441A;font-weight:600}
 .briefdoc a{color:#111111;text-decoration:underline;font-weight:600}
 .briefdoc p{margin:3px 0}
+.briefdoc .bd-guide{background:#FFFFFF;border:1.5px solid #111111;border-radius:14px;padding:10px 14px 8px;margin:0 0 10px}
+.briefdoc .bd-gh{font-weight:800;font-size:12px;margin-bottom:4px}
+.briefdoc .bd-guide ol{margin:0;padding-left:18px}
+.briefdoc .bd-guide li{margin:0 0 4px}
 .briefdoc .bd-foot{margin:22px 44px 0;padding-top:8px;border-top:1.5px solid #111111;display:flex;justify-content:space-between;color:#60676C;font-size:10px}
 
 .empty{max-width:34rem;padding:3rem 0}
@@ -18937,10 +18941,43 @@ function flightAddHTML(){
   </div>
   <div class="row" style="margin-top:.85rem"><button type="button" class="btn primary" data-faadd="1" ${sel.size?'':'disabled'}>Add flight for ${sel.size} ${sel.size===1?'person':'people'}</button></div>`;
 }
+// Airline rules for Australian domestic flights, from each airline's check-in pages (checked Dec 2026)
+const AIRLINES={
+  VA:{name:'Virgin Australia',app:'the Virgin Australia app or virginaustralia.com',ol:48,bag:30,gate:10,phone:'13 67 89'},
+  JQ:{name:'Jetstar',app:'the Jetstar app or jetstar.com',ol:48,bag:40,gate:20,phone:'131 538'},
+  QF:{name:'Qantas',app:'the Qantas app or qantas.com',ol:24,bag:30,gate:15,phone:'13 13 13'}};
+function airlineOf(l){const s=`${l.flight||''} ${l.airline||''}`.toUpperCase();
+  if(/\bVA\s?\d|VIRGIN/.test(s))return AIRLINES.VA; if(/\bJQ\s?\d|JETSTAR/.test(s))return AIRLINES.JQ; if(/\bQF\s?\d|QANTAS/.test(s))return AIRLINES.QF; return null}
+function tAdd(day,time,mins){const [H,M]=String(time).split(':').map(Number); const d=new Date(Date.UTC(...day.split('-').map((v,i)=>i===1?v-1:+v),H,M)+mins*60000);
+  return {day:d.toISOString().slice(0,10),time:String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')}}
+function t12(t){if(!/^\d\d:\d\d/.test(t||''))return t||''; let [H,M]=t.split(':').map(Number); const ap=H>=12?'pm':'am'; H=H%12||12; return `${H}:${String(M).padStart(2,'0')}${ap}`}
+function flyGuideHTML(pname){
+  const legs=legsOf(pname), fl=legs.filter(l=>legKind(l.what)==='flight'&&/^\d{4}-\d\d-\d\d$/.test(l.day||'')&&/^\d\d:\d\d/.test(l.local||''));
+  if(!fl.length)return '';
+  const B2=v=>v?esc(v):'<span class="blank">[blank]</span>';
+  const blocks=fl.map(l=>{const A=airlineOf(l), i=legs.indexOf(l), before=legs[i-1], after=legs.slice(i+1), dep=l.local;
+    const at=(m)=>{const x=tAdd(l.day,dep,-m); return `${x.day!==l.day?dayLabel(x.day)+', ':''}${t12(x.time)}`};
+    const olx=tAdd(l.day,dep,-(A?A.ol:24)*60), bag=A?A.bag:40, gate=A?A.gate:20, name=A?A.name:(l.airline||'the airline');
+    const fno=[l.airline&&!A?l.airline:'',l.flight].filter(Boolean).join(' ')||'your flight';
+    const term=l.where||(l.from?`${l.from} Airport`:'the airport');
+    const toGo=before&&/car|transfer|pick-up|train|driver/i.test(before.what||'')&&before.what!==l.what?before:null;
+    const pick=after.find(x=>/pick-up|transfer|car|driver/i.test(x.what||'')), hotel=after.find(x=>legKind(x.what)==='hotel');
+    const steps=[
+      `<b>Check in online</b> from <b>${dayLabel(olx.day)}, ${t12(olx.time)}</b> on ${A?A.app:'the airline’s app or website'}, using booking reference <b>${B2(l.ref)}</b> and your surname.${l.seat?` Your seat is <b>${esc(l.seat)}</b>.`:' Pick your seat when you check in.'} Save the boarding pass to your phone and take a screenshot in case the app won’t load.`,
+      `<b>Pack:</b> ${l.bags?`your booking includes <b>${esc(l.bags)}</b>.`:'check your booking for whether a checked bag is included.'} Power banks and spare batteries go in your carry-on, never in a checked bag. Bring photo ID (driver licence or passport) with the same name as your ticket.`,
+      `<b>Get to the airport:</b> be at <b>${esc(term)}</b> by <b>${at(90)}</b>.${toGo?` ${esc(toGo.what)}${toGo.local?` at ${esc(t12(toGo.local))}`:''}${toGo.who?` with ${esc(toGo.who)}`:''}${(toGo.status||'Gap')==='Gap'?' <span class="blank">(not booked yet)</span>':''}.`:''}`,
+      `<b>Checked bag:</b> at the ${esc(name)} kiosks, scan your boarding pass to print a bag tag, stick it on your bag, then leave the bag at bag drop. Bag drop closes at <b>${at(bag)}</b>. No checked bag? Go straight to security.`,
+      `<b>Security:</b> follow the Departures signs to security screening. Afterwards, find ${esc(fno)} on the departure screens for your gate number.`,
+      `<b>Boarding:</b> be at the gate by <b>${at(30)}</b>. The gate closes at <b>${at(gate)}</b> and they won’t wait. Have your boarding pass ready.`,
+      `<b>When you land</b>${l.to?` in ${esc(l.to)}`:''}${l.arr?` (about ${esc(t12(l.arr))} local time)`:''}: follow the Baggage claim signs and collect your bag from the carousel shown on the screens.${pick?` Then: ${esc(pick.what)}${pick.who?` with ${esc(pick.who)}`:''}${pick.where?`, ${esc(pick.where)}`:''}${(pick.status||'Gap')==='Gap'?' <span class="blank">(not booked yet, message Anj before you fly)</span>':''}.`:''}${hotel&&legDir(l.what)!=='Return'?` Your hotel: ${esc(hotel.hname||hotel.where||'')}${hotel.hname&&hotel.where?`, ${esc(hotel.where)}`:''}.`:''}`,
+      `<b>If something goes wrong</b> (delay, missed flight, lost bag): call ${esc(name)}${A?` on <b>${A.phone}</b>`:''} and message Anj straight away.`];
+    return `<div class="bd-guide"><div class="bd-gh">${esc(l.what)} · ${esc(dayLabel(l.day))} · ${esc(fno)} at ${esc(t12(dep))}</div><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol></div>`});
+  return `<h2>Your flight day, step by step</h2>${blocks.join('')}`;
+}
 function flightsBriefHTML(pname){
   const rows=flightRows().filter(r=>!pname||r.who===pname).sort((a,b)=>((a.date||'')+(a.dep||'')+(a.who||'')).localeCompare((b.date||'')+(b.dep||'')+(b.who||'')));
   if(!rows.length)return '';
-  return `<h2>${pname?'Your flights':'Flights'}</h2><table><tr>${pname?'':'<th>Traveller</th>'}<th>Date</th><th>Flight</th><th>Route</th><th>Departs</th><th>Arrives</th><th>Booking ref</th><th>Seat</th></tr>${rows.map(r=>`<tr>${pname?'':`<td>${esc(r.who||'')}</td>`}<td>${esc(r.date?dayLabel(r.date):'')}</td><td>${esc(flLabel(r))}</td><td>${esc(r.from||'')} → ${esc(r.to||'')}</td><td>${esc(r.dep||'')}</td><td>${esc(r.arr||'')}</td><td>${r.ref?esc(r.ref):'<span class="blank">[ref]</span>'}</td><td>${esc(r.seat||'')}</td></tr>`).join('')}</table>`;
+  return `<h2>${pname?'Your flights':'Flights'}</h2><table><tr>${pname?'':'<th>Traveller</th>'}<th>Date</th><th>Flight</th><th>Route</th><th>Departs</th><th>Arrives</th><th>Booking ref</th><th>Seat</th></tr>${rows.map(r=>`<tr>${pname?'':`<td>${esc(r.who||'')}</td>`}<td>${esc(r.date?dayLabel(r.date):'')}</td><td>${esc(flLabel(r))}</td><td>${esc(r.from||'')} → ${esc(r.to||'')}</td><td>${esc(t12(r.dep||''))}</td><td>${esc(t12(r.arr||''))}</td><td>${r.ref?esc(r.ref):'<span class="blank">[ref]</span>'}</td><td>${esc(r.seat||'')}</td></tr>`).join('')}</table>`;
 }
 function isTeam(t=cur){return t&&t.f.team==='Yes'}
 // Saved trips remember a step by position; map it from the order it was saved in (sv) to the same step now
@@ -19393,7 +19430,16 @@ function briefCtlHTML(){
   <div class="row" style="margin-bottom:.75rem"><button class="btn primary" id="dlPdf">Download ${who?esc(who)+'’s':team?'full team':'trip'} brief PDF</button><span class="status" id="pdfStatus"></span></div>
   ${who?`<p class="status" style="margin:0 0 .5rem">Showing <strong>${esc(who)}</strong>’s brief, exactly as it will download.</p>`:''}`;
 }
-function briefHTML(pi=null){return briefBody(pi).replace(/<h2>([^<]*)<\/h2>/g,(m,t)=>'<h2>'+titleCase(t)+'</h2>')}
+function tidyBrief(html){
+  if(typeof document==='undefined')return html;
+  const tpl=document.createElement('template'); tpl.innerHTML=html;
+  tpl.content.querySelectorAll('table').forEach(tb=>{const rows=[...tb.rows]; if(!rows.length)return; const body=rows.slice(1);
+    if(!body.length){const p=document.createElement('p'); p.innerHTML='<span class="blank">None added yet</span>'; tb.replaceWith(p); return}
+    const n=rows[0].cells.length;
+    for(let c=n-1;c>=0;c--){if(body.every(r=>!r.cells[c]||!r.cells[c].textContent.trim()))rows.forEach(r=>{if(r.cells[c])r.deleteCell(c)})}});
+  return tpl.innerHTML;
+}
+function briefHTML(pi=null){return tidyBrief(briefBody(pi)).replace(/<h2>([^<]*)<\/h2>/g,(m,t)=>'<h2>'+titleCase(t)+'</h2>')}
 function briefBody(pi=null){
   const f=cur.f,t=cur.t; const team=isTeam(); const multi=(t.travellers||[]).filter(r=>r.name).length>1;
   const P=pi!=null?(t.travellers||[])[pi]:null; const pname=P?P.name||'':'';
@@ -19410,10 +19456,10 @@ function briefBody(pi=null){
   const kindTxt=f.kind==='Personal'?'Personal trip':team?'Team trip':'Business trip';
   return `<div class="bd-top"><span>A Man &amp; His Cave</span><span>Trip brief${P?' · Personal':''}</span></div>
   <div class="bd-hero"><p class="bd-eye">${P?`Prepared for ${esc(pname)}`:team?'Whole team':'Trip brief'}</p><h1>${B(f.destination||f.tripName)}</h1>
-  <p class="sub">${dates?esc(dates):'<span class="blank">[dates]</span>'} · ${kindTxt} · Prepared by Anj Tino</p></div>
+  <p class="sub">${dates?esc(dates):'<span class="blank">[dates]</span>'}${P&&P.from?` · Flying from ${esc(P.from)}`:''} · ${kindTxt} · Prepared by Anj Tino</p></div>
   <div class="bd-body">
-  ${P&&(P.from||P.room||P.notes)?`<h2>Your details</h2><table><tr><th>Flying from</th><th>Room</th><th>Notes</th></tr><tr><td>${esc(P.from||'')}</td><td>${esc(P.room||'')}</td><td>${esc(P.notes||'')}</td></tr></table>`:''}
   ${flightsBriefHTML(P?pname:'')}
+  ${P?flyGuideHTML(pname):''}
   <h2>${team?(P?'Team contacts':'Team'):'Travellers'}</h2>
   ${team?`<table><tr><th>Name</th><th>From</th><th>Mobile</th>${P?'':'<th>Room</th>'}</tr>${(t.travellers||[]).filter(r=>r.name).map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.from||'')}</td><td>${esc(r.mobile||'')}</td>${P?'':`<td>${esc(r.room||'')}</td>`}</tr>`).join('')}</table>`
   :(f.china==='Yes'?`<table><tr><th>Name</th><th>Mobile</th><th>WhatsApp / WeChat</th></tr>${rowsOf(t.travellers||[],['name','mobile','chat'])}</table>`:`<table><tr><th>Name</th><th>Mobile</th><th>Email</th></tr>${rowsOf(t.travellers||[],['name','mobile','email'])}</table>`)}
@@ -19428,10 +19474,10 @@ function briefBody(pi=null){
   <li>Back: ${B(f.backDay)}, ${B(f.backFlight)}, ${B(f.backDep)} → ${B(f.backArr)} Sydney</li>`}
   <li>Staying: ${hotels.length?hotels.map(h=>`${esc(h.name)}${h.nights?`, ${esc(h.nights)} nights`:''}${h.addrEn?`, ${esc(h.addrEn)}`:''}${h.addrLocal?` / ${esc(h.addrLocal)}`:''}`).join('; '):'<span class="blank">[hotel]</span>'}</li></ul>
   ${rooms.length?`<h2>${P?'Your room':'Rooming list'}</h2><table><tr><th>Hotel</th><th>Room</th><th>Guests</th><th>Check-in</th><th>Check-out</th><th>Ref</th></tr>${rooms.map(r=>`<tr><td>${esc(r.hotel||'')}</td><td>${esc(r.room||'')}</td><td>${esc(r.guests||'')}</td><td>${esc(fdate(r.in))}</td><td>${esc(fdate(r.out))}</td><td>${esc(r.ref||'')}</td></tr>`).join('')}</table>`:''}
-  ${resv.length?`<h2>Reservations</h2><table><tr><th>Date</th><th>Time</th><th>What</th><th>Name</th><th>People</th><th>For</th><th>Ref</th></tr>${resv.map(r=>`<tr><td>${esc(fdate(r.date))}</td><td>${esc(r.time||'')}</td><td>${esc(r.type||'')}</td><td>${esc(r.name||'')}${(r.status||'Gap')==='Gap'?' <span class="blank">(not booked yet)</span>':''}</td><td>${esc(r.size||'')}</td><td>${esc(r.for||'Everyone')}</td><td>${esc(r.ref||'')}</td></tr>`).join('')}</table>`:''}
+  ${resv.length?`<h2>Reservations</h2><table><tr><th>Date</th><th>Time</th><th>What</th><th>Name</th><th>People</th><th>For</th><th>Ref</th></tr>${resv.map(r=>`<tr><td>${esc(fdate(r.date))}</td><td>${esc(t12(r.time||''))}</td><td>${esc(r.type||'')}</td><td>${esc(r.name||'')}${(r.status||'Gap')==='Gap'?' <span class="blank">(not booked yet)</span>':''}</td><td>${esc(r.size||'')}</td><td>${esc(r.for||'Everyone')}</td><td>${esc(r.ref||'')}</td></tr>`).join('')}</table>`:''}
   <h2>Door to door, day by day</h2>
   <table><tr>${multi&&!pname?'<th>Person</th>':''}<th>Day</th><th>Local</th><th>Sydney</th><th>What</th><th>Where</th><th>Driver or contact</th><th>Booked or confirmed by</th><th>Ref</th></tr>
-  ${(t.legs||[]).filter(l=>!pname||(l.person?l.person===pname:personMatch(l.who,pname))).sort((a,b)=>multi&&!pname?((a.person||'').localeCompare(b.person||'')):0).map(l=>`<tr>${multi&&!pname?`<td>${esc(l.person||'')}</td>`:''}<td>${esc(/^\d{4}-\d\d-\d\d$/.test(l.day||'')?dayLabel(l.day):l.day)}</td><td>${esc(l.local)}</td><td>${esc(l.syd)}</td><td>${esc(l.what)}${legExtrasBrief(l)}</td><td>${esc(l.where)}</td><td>${esc(l.who)}</td><td>${l.status==='Gap'?'<span class="blank">Not yet covered</span>':l.status==='Jaya sorting'?'You (sorting it yourself)':esc(l.by)}</td><td>${esc(l.ref)}</td></tr>`).join('')}</table>
+  ${(t.legs||[]).filter(l=>!pname||(l.person?l.person===pname:personMatch(l.who,pname))).sort((a,b)=>multi&&!pname?((a.person||'').localeCompare(b.person||'')):0).map(l=>`<tr>${multi&&!pname?`<td>${esc(l.person||'')}</td>`:''}<td>${esc(/^\d{4}-\d\d-\d\d$/.test(l.day||'')?dayLabel(l.day):l.day)}</td><td>${esc(t12(l.local))}</td><td>${esc(t12(l.syd))}</td><td>${esc(l.what)}${legExtrasBrief(l)}</td><td>${esc(l.where)}</td><td>${esc(l.who)}</td><td>${l.status==='Gap'?'<span class="blank">Not yet covered</span>':l.status==='Jaya sorting'?'You (sorting it yourself)':esc(l.by)}</td><td>${esc(l.ref)}</td></tr>`).join('')}</table>
   ${docsBrief(t,pname,multi)}
   <h2>Who meets you and who to call</h2>
   <table><tr><th>Person</th><th>Role</th><th>When and where</th><th>Phone / WeChat / WhatsApp</th></tr>${contacts.map(c=>`<tr><td>${esc(c.person)}</td><td>${esc(c.role)}</td><td>${esc(c.when)}</td><td>${esc(c.phone)}</td></tr>`).join('')}
@@ -19465,20 +19511,26 @@ async function downloadPdf(pi=null){
   try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(_){}
   try{
     const er=el.getBoundingClientRect(), links=[...el.querySelectorAll('a[href^="http"]')].map(a=>({url:a.href,rects:[...a.getClientRects()].map(r=>({x:r.left-er.left,y:r.top-er.top,w:r.width,h:r.height}))}));
+    // Safe places to start a new page: before a section, a table row, a list step or a paragraph (never mid-line)
+    const cuts=[...el.querySelectorAll('h2,.bd-guide,.bd-foot,li,p,table tr')].filter(n=>{
+      if(n.tagName==='TR'){const rs=[...n.closest('table').rows]; return rs.indexOf(n)>1}
+      if(n.tagName==='LI'||n.tagName==='P')return !n.closest('table'); return true}).map(n=>n.getBoundingClientRect().top-er.top);
     const canvas=await html2canvas(el,{scale:2,backgroundColor:'#F4F2EC',useCORS:true});
     const {jsPDF}=window.jspdf; const pdf=new jsPDF({unit:'pt',format:'a4'});
     const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight();
-    const pxPerPage=Math.floor(canvas.width*ph/pw);
-    for(let y=0,page=0;y<canvas.height;y+=pxPerPage,page++){
-      const h=Math.min(pxPerPage,canvas.height-y);
-      const c=document.createElement('canvas'); c.width=canvas.width; c.height=h;
-      const ctx=c.getContext('2d'); ctx.fillStyle='#F4F2EC'; ctx.fillRect(0,0,c.width,h); ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
+    const sc=canvas.width/er.width, pxPerPage=Math.floor(canvas.width*ph/pw), cutPx=[...new Set(cuts.map(c=>Math.round(c*sc)))].sort((a,b)=>a-b);
+    const starts=[]; for(let y=0;y<canvas.height;){starts.push(y); const lim=y+pxPerPage; if(lim>=canvas.height)break;
+      const ok=cutPx.filter(c=>c>y+pxPerPage*0.4&&c<=lim); y=ok.length?ok[ok.length-1]-Math.round(6*sc):lim}
+    starts.forEach((y,page)=>{
+      const h=Math.min((starts[page+1]??canvas.height)-y,pxPerPage);
+      const c=document.createElement('canvas'); c.width=canvas.width; c.height=pxPerPage;
+      const ctx=c.getContext('2d'); ctx.fillStyle='#F4F2EC'; ctx.fillRect(0,0,c.width,c.height); ctx.drawImage(canvas,0,y,canvas.width,h,0,page?Math.round(24*sc):0,canvas.width,h);
       if(page)pdf.addPage();
-      pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,h*pw/canvas.width);
-    }
+      pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,ph)});
     // The page is a picture, so lay clickable link areas over each link's position
-    const k=pw/er.width, pages=pdf.internal.getNumberOfPages();
-    for(const ln of links)for(const r of ln.rects){const yAbs=r.y*k, pg=Math.floor(yAbs/ph); if(pg>=pages)continue; pdf.setPage(pg+1); pdf.link(r.x*k,yAbs-pg*ph,r.w*k,r.h*k,{url:ln.url})}
+    const k=pw/canvas.width;
+    for(const ln of links)for(const r of ln.rects){const yPx=r.y*sc; let pg=starts.length-1; while(pg>0&&starts[pg]>yPx)pg--;
+      const top=(yPx-starts[pg]+(pg?24*sc:0))*k; if(top>ph)continue; pdf.setPage(pg+1); pdf.link(r.x*sc*k,top,r.w*sc*k,r.h*sc*k,{url:ln.url})}
     const who=pi!==null?' - '+(((cur.t.travellers||[])[pi]||{}).name||'traveller'):'';
     const name=('Trip brief - '+tripName(cur)+who).replace(/[\\/:*?"<>|]+/g,'-')+'.pdf';
     if(downloads) await downloads.save({filename:name,data:pdf.output('blob')});
