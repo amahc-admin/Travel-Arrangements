@@ -306,6 +306,8 @@ body.noselect{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .lc-del{align-self:start;margin-top:1.75rem}
 .lc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:.85rem .75rem;margin-top:.85rem}
 .lc-wide{grid-column:1/-1}
+.lc-kind{margin-top:1rem;padding:.85rem 1rem 1rem;border-radius:14px;background:var(--surface);border:1.5px solid var(--line)}
+.lc-kind .lc-grid{margin-top:.25rem}
 .lc-more{margin-top:1rem;padding-top:.85rem;border-top:1px dashed var(--line)}
 .lc-h{font-size:.85rem;font-weight:600;color:var(--muted);margin-bottom:.4rem}
 .lx-row{display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr) 2rem;gap:.5rem;align-items:center;margin-bottom:.5rem}
@@ -417,8 +419,18 @@ const PROFILE_NOTE = `<p>From Jaya’s travel profile:</p><ul>
 <li>China trains: second class unless Jaya asks for first (still to confirm). Hong Kong to Shenzhen: ask train or car.</li>
 <li>Hong Kong hotels: The 99 Bonham or The Jervois suites. Leisure: Booking.com, boutique, double with balcony.</li></ul>`;
 
-const LEG_TYPES=['Car, home to the airport','Departure lounge','Flight out','Pick-up on arrival','Hotel','Meeting','Factory visit','Event','Driver between suppliers','Dinner','Train between cities','Flight between cities','Car between cities','Transfer to the airport','Return lounge','Flight home','Car, airport to home','Other'];
+const LEG_TYPES=['Car, home to the airport','Departure lounge','Flight out','Pick-up on arrival','Hotel','Meeting','Factory visit','Event','Driver between suppliers','Dinner','Activity','Train between cities','Flight between cities','Car between cities','Transfer to the airport','Return lounge','Flight home','Car, airport to home','Other'];
 const FL_DIRS=['Out','Return','Between cities'];
+// Each kind of leg carries its own booking details, so flights, hotels and reservations live on the leg itself
+const LEG_DETAILS={
+  flight:[{k:'airline',label:'Airline'},{k:'flight',label:'Flight no.'},{k:'from',label:'From',city:true},{k:'to',label:'To',city:true},{k:'arr',label:'Arrives (local)',type:'time'},{k:'seat',label:'Seat'},{k:'bags',label:'Bags'}],
+  hotel:[{k:'hname',label:'Hotel name'},{k:'out',label:'Check-out',type:'date'},{k:'nights',label:'Nights'},{k:'room',label:'Room type'},{k:'desk',label:'Front desk phone'},{k:'addrLocal',label:'Address (local script)',china:true},{k:'cancel',label:'Cancel by'}],
+  booking:[{k:'rname',label:'Venue or booking name'},{k:'size',label:'People'},{k:'link',label:'Link'},{k:'deposit',label:'Deposit or price'},{k:'cancel',label:'Cancel by'}]};
+const LEG_DETAIL_TITLES={flight:'Flight details',hotel:'Hotel details',booking:'Booking details'};
+const BOOKING_LEGS=['Dinner','Event','Activity','Tour','Transport','Restaurant','Party venue'];
+function legKind(w){w=w||''; if(/^flight/i.test(w))return 'flight'; if(w==='Hotel')return 'hotel'; if(BOOKING_LEGS.includes(w))return 'booking'; return ''}
+function legDir(w){return /home/i.test(w||'')?'Return':/between/i.test(w||'')?'Between cities':'Out'}
+function dirWhat(d){return d==='Return'?'Flight home':d==='Between cities'?'Flight between cities':'Flight out'}
 const RES_TYPES=['Restaurant','Party venue','Activity','Tour','Transport','Other'];
 const TEAM_COLS=[['s_out','Flight out'],['s_arr','Arrival transfer'],['s_hotel','Hotel'],['s_back','Flight home'],['s_dep','Transfer to the airport']];
 const TEAM_TICKS=[['k_tix','Tickets sent'],['k_hotel','Hotel details sent'],['k_bp','Boarding pass sent'],['k_chat','In group chat']];
@@ -494,7 +506,7 @@ const STEPS = [
      'Jaya’s written “yes” received and saved with the booking']}
  ]},
  {id:'legs', title:'Door to door', when:'After the “yes”',
-  lead:'Every leg from leaving home to getting home, for each traveller. Each one is booked, confirmed by a named person, or marked as being sorted by the traveller.',
+  lead:'Every leg from leaving home to getting home, for each traveller, with its booking details. Flights, hotels, dinners and activities are all legs, and their details feed the trip brief. Each leg is booked, confirmed by a named person, or marked as being sorted by the traveller.',
   blocks:[
    {type:'gaps'},
    {type:'table', title:'Legs', key:'legs', perPerson:true, cols:[
@@ -502,25 +514,13 @@ const STEPS = [
      {k:'what',label:'What',type:'select',options:LEG_TYPES,w:17},
      {k:'day',label:'Day',type:'date',w:8.5},{k:'local',label:'Local time',type:'time',w:6.5},{k:'syd',label:'Sydney time',type:'time',w:6.5},
      {k:'where',label:'Where',maps:true,w:13},{k:'who',label:'Driver or contact',w:9},{k:'by',label:'Booked or confirmed by',w:9},{k:'ref',label:'Booking ref',w:7}]},
-   {type:'checks', title:'Done', items:['Every leg booked, confirmed by a named person, or marked as Jaya sorting it','Any gap raised with Jaya before he leaves']}
- ]},
- {id:'book', title:'Book and record', when:'After the “yes”',
-  lead:'Book exactly what was approved. These details feed the trip brief.',
-  blocks:[
-   {type:'flights', title:'Flights', key:'flights', cols:[
-     {k:'status',label:'Status',type:'select',options:['Gap','Booked','Confirmed'],w:6.5},
-     {k:'who',label:'Traveller',type:'select',options:()=>travellerNames(),w:10},
-     {k:'dir',label:'Direction',type:'select',options:FL_DIRS,w:7},
-     {k:'airline',label:'Airline',w:7},{k:'flight',label:'Flight no.',w:5.5},
-     {k:'date',label:'Date',type:'date',w:8.5},{k:'from',label:'From',city:true,w:7.5},{k:'to',label:'To',city:true,w:7.5},
-     {k:'dep',label:'Departs',type:'time',w:6},{k:'arr',label:'Arrives',type:'time',w:6},
-     {k:'ref',label:'Booking ref',w:6.5},{k:'seat',label:'Seat',w:4.5},{k:'bags',label:'Bags',w:5}]},
-   {type:'table', title:'Hotels', key:'hotels', cols:[
-     {k:'name',label:'Hotel'},{k:'nights',label:'Nights'},{k:'addrEn',label:'Address (English)',maps:true},{k:'addrLocal',label:'Address (local script)'},
-     {k:'desk',label:'Front desk'},{k:'ref',label:'Ref'},{k:'cancel',label:'Cancel by'}]},
+   {type:'flightadd', showIf:'team'},
+   {type:'table', title:'Rooming list', showIf:'team', key:'rooming', cols:[
+     {k:'hotel',label:'Hotel',w:10},{k:'room',label:'Room type',w:8},{k:'guests',label:'Guests (names)',w:14},
+     {k:'in',label:'Check-in',type:'date',w:8.5},{k:'out',label:'Check-out',type:'date',w:8.5},{k:'ref',label:'Ref',w:6}]},
    {type:'checks', title:'Work trip', showIf:'work', items:['Paid on the OPEX card, booked in the admin@ Trip.com account']},
    {type:'checks', title:'Personal trip', showIf:'personal', items:['Paid on Jaya’s personal card, never the OPEX card','Booked in his personal account, never admin@']},
-   {type:'checks', title:'Done', items:[
+   {type:'checks', title:'Booking', items:[
      {t:'Name on every ticket exactly as on the passport, middle name included',dom:'Name on every ticket exactly as on photo ID, middle name included'},'Return booked with the outbound, changeable fare',
      'Travelling together: one booking, seats side by side',{t:'Companions sent their own tickets and hotel details',showIf:'solo'},
      {t:'Lounge access for every flight',showIf:'intl'},{t:'In-flight Wi-Fi bought',showIf:'intl'},
@@ -528,25 +528,12 @@ const STEPS = [
      {t:'All PDFs (tickets, hotel, entry, insurance) in the trip folder',dom:'All PDFs (tickets, hotel) in the trip folder',showIf:'solo'},
      {t:'Hotel paid and confirmation with Jaya 48 hours before check-in',showIf:'solo'},
      {t:'Checked in online when it opened, seats picked, boarding pass sent',showIf:'solo'}]},
-   {type:'table', title:'Rooming list', showIf:'team', key:'rooming', cols:[
-     {k:'hotel',label:'Hotel',w:10},{k:'room',label:'Room type',w:8},{k:'guests',label:'Guests (names)',w:14},
-     {k:'in',label:'Check-in',type:'date',w:8.5},{k:'out',label:'Check-out',type:'date',w:8.5},{k:'ref',label:'Ref',w:6}]},
-   {type:'checks', title:'Team', showIf:'team', items:[{t:'Rooming list sent to the hotel and confirmed',showIf:'rooming'},'Every traveller’s flight and hotel booked, or marked as their own way']}
- ]},
- {id:'res', title:'Reservations', when:'After the “yes”',
-  lead:'Restaurants, the venue, activities and anything else booked for the trip. These go in the trip brief and each person’s brief.',
-  blocks:[
-   {type:'resgaps'},
-   {type:'table', title:'Reservations', key:'reservations', cols:[
-     {k:'status',label:'Status',type:'select',options:['Gap','Booked','Confirmed'],w:7},
-     {k:'type',label:'Type',type:'select',options:RES_TYPES,w:8.5},
-     {k:'name',label:'Name',maps:true,w:13},{k:'date',label:'Date',type:'date',w:8.5},{k:'time',label:'Time',type:'time',w:6.5},
-     {k:'size',label:'People',w:4.5},{k:'for',label:'For (Everyone or names)',w:9},{k:'link',label:'Link',w:9},
-     {k:'ref',label:'Ref',w:6},{k:'deposit',label:'Deposit or price',w:7},{k:'cancel',label:'Cancel by',w:7}]},
-   {type:'checks', title:'Done', items:[
+   {type:'checks', title:'Team', showIf:'team', items:[{t:'Rooming list sent to the hotel and confirmed',showIf:'rooming'},'Every traveller’s flight and hotel booked, or marked as their own way']},
+   {type:'checks', title:'Restaurants and activities', items:[
      'Every reservation in the calendar with address, ref and cancel-by date','Party size matches the traveller list',
      'Dietary needs sent to every restaurant and venue','Deposits paid on the right card, receipts filed',
-     'Confirmations in the trip folder']}
+     'Confirmations in the trip folder']},
+   {type:'checks', title:'Done', items:['Every leg booked, confirmed by a named person, or marked as Jaya sorting it','Any gap raised with Jaya before he leaves']}
  ]},
  {id:'expenses', title:'Expenses', when:'As money is spent',
   lead:'Every cost for the trip, with its invoice or receipt attached. Totals add up as you go.',
@@ -18593,13 +18580,12 @@ function afterDestChange(rest=''){
 function newTrip(){
   const id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const leg=(what,where='')=>({day:'',local:'',syd:'',what,where,who:'',by:'',ref:'',status:'Gap'});
-  return {id,created:Date.now(),updated:Date.now(),step:0,sv:STEP_VERSION,cv:2,
+  return {id,created:Date.now(),updated:Date.now(),step:0,sv:STEP_VERSION,cv:3,lv:1,
     f:{kind:'Work',team:'No',china:'No'},c:{},
     t:{
       travellers:[{name:'Jaya Yoannidis',mobile:'',chat:'',email:'',flights:''}],
       legs:[leg('Car, home to the airport'),leg('Departure lounge'),leg('Flight out'),leg('Pick-up on arrival'),leg('Hotel'),
             leg('Meeting'),leg('Factory visit'),leg('Transfer to the airport'),leg('Return lounge'),leg('Flight home'),leg('Car, airport to home')],
-      hotels:[{name:'',nights:'',addrEn:'',addrLocal:'',desk:'',ref:'',cancel:''}],
       contacts:[{person:'David Zheng',role:'Sourcing, China',when:'',phone:''},{person:'',role:'Driver',when:'',phone:''},{person:'',role:'Hotel front desk',when:'',phone:''},{person:'Anj Tino',role:'EA, daily check-in',when:'',phone:''}],
       cities:[{city:'',contact:'',phone:'',desk:''}],
       quietLog:[],decisions:[{decision:'',options:'',rec:'',by:''}],profileChanges:[],reservations:[],rooming:[],flights:[]
@@ -18647,7 +18633,7 @@ function fixedTimeLines(t){return Object.values(t.times||{}).flatMap(x=>[x,...(x
 function needsTrain(t=cur){return [...(t.t.legs||[]).map(l=>l.what),t.f.bcTrain,...fixedTimeLines(t).map(x=>x.note)].some(v=>/\btrain|\brail/i.test(v||''))}
 // Only ask about a late-night or early-morning car when a flight lands (or leaves) between 10pm and 7am; ask when no times are known yet
 function lateTravel(t=cur){
-  const times=[...(t.t.flights||[]).map(r=>r.arr||r.dep),...(t.t.legs||[]).filter(l=>/flight|pick-up on arrival|airport to home/i.test(l.what||'')).map(l=>l.local),
+  const times=[...flightRows(t).map(r=>r.arr||r.dep),...(t.t.legs||[]).filter(l=>/flight|pick-up on arrival|airport to home/i.test(l.what||'')).map(l=>l.local),
     ...fixedTimeLines(t).filter(x=>/flight|fly|arriv|land/i.test(x.note||'')).map(x=>x.time)].filter(v=>/^\d\d:\d\d/.test(v||''));
   return !times.length||times.some(v=>v>='22:00'||v<'07:00');
 }
@@ -18920,14 +18906,25 @@ async function driveSave(file,name,trip){
 }
 function mapUrl(q){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(String(q||'').trim())}
 function travellerNames(t=cur){const n=(t.t.travellers||[]).map(r=>r.name).filter(Boolean); return n.length?n:['Jaya Yoannidis']}
-function flightRows(t=cur){return (t.t.flights||[]).filter(r=>r.flight||r.airline||r.ref||r.date)}
+function flightRows(t=cur){const d=travellerNames(t)[0];
+  return (t.t.legs||[]).filter(l=>legKind(l.what)==='flight'&&(l.flight||l.airline||l.ref||l.day)).map(l=>({status:l.status,who:l.person||d,dir:legDir(l.what),airline:l.airline||'',flight:l.flight||'',date:l.day||'',from:l.from||'',to:l.to||'',dep:l.local||'',arr:l.arr||'',ref:l.ref||'',seat:l.seat||'',bags:l.bags||''}))}
+// Hotels and reservations for the brief, built from the legs (one person's, or everyone's)
+function hotelRows(t=cur,pname=''){const d=travellerNames(t)[0], seen=new Set();
+  return (t.t.legs||[]).filter(l=>legKind(l.what)==='hotel'&&(l.hname||l.where)&&(!pname||(l.person||d)===pname)).map(l=>({name:l.hname||l.where,nights:l.nights||'',addrEn:l.hname?l.where||'':'',addrLocal:l.addrLocal||''}))
+    .filter(x=>{const k=(x.name+'|'+x.addrEn).toLowerCase(); if(seen.has(k))return false; seen.add(k); return true})}
+function resvRows(t=cur,pname=''){const all=travellerNames(t), d=all[0], g=new Map();
+  (t.t.legs||[]).filter(l=>legKind(l.what)==='booking'&&(l.rname||l.where||l.ref||l.day)).forEach(l=>{const k=[l.what,(l.rname||l.where||'').toLowerCase(),l.day||'',l.local||''].join('|');
+    if(!g.has(k))g.set(k,{date:l.day||'',time:l.local||'',type:l.what||'',name:l.rname||l.where||'',size:l.size||'',ref:'',deposit:l.deposit||'',ppl:[],gap:false});
+    const x=g.get(k); x.ppl.push(l.person||d); if(!x.ref&&l.ref)x.ref=l.ref; if(!x.size&&l.size)x.size=l.size; if(!x.deposit&&l.deposit)x.deposit=l.deposit; if((l.status||'Gap')==='Gap')x.gap=true});
+  return [...g.values()].filter(x=>!pname||x.ppl.includes(pname)).map(x=>({...x,status:x.gap?'Gap':'Booked',for:all.length>1&&all.every(n=>x.ppl.includes(n))?'Everyone':x.ppl.join(', ')}))
+    .sort((a,b)=>((a.date||'')+(a.time||'')).localeCompare((b.date||'')+(b.time||'')))}
 function flightsFor(name,dir,t=cur){return flightRows(t).filter(r=>(!name||r.who===name)&&(!dir||r.dir===dir))}
 function flLabel(r){return [r.airline,r.flight].filter(Boolean).join(' ')||'Flight'}
 function flightAddHTML(){
   const fa=cur.fa=cur.fa||{dir:'Out',sel:[]}; const names=travellerNames(); const sel=new Set(fa.sel||[]);
   const cities=[...new Set((cur.t.travellers||[]).map(r=>r.from).filter(Boolean))];
   const inp=(k,l,type='text',extra='')=>`<label class="f">${l}<input type="${type}" data-fa="${k}" value="${esc(fa[k]||'')}" ${extra}></label>`;
-  return `<h2>Add a flight for several people</h2><p class="status" style="margin-top:0">Enter the flight once, choose who’s on it, then add. Each person gets their own row for their booking ref and seat.</p>
+  return `<h2>Add a flight for several people</h2><p class="status" style="margin-top:0">Enter the flight once, choose who’s on it, then add. It goes on each person’s Door to door as a flight leg (filling their empty flight leg if they have one), ready for their own booking ref and seat.</p>
   <div class="grid">
     <label class="f">Direction<select data-fa="dir">${FL_DIRS.map(o=>`<option ${o===fa.dir?'selected':''}>${o}</option>`).join('')}</select></label>
     ${inp('airline','Airline','text','placeholder="e.g. Qantas"')}${inp('flight','Flight no.','text','placeholder="e.g. QF 812"')}${inp('date','Date','date')}
@@ -18938,8 +18935,7 @@ function flightAddHTML(){
     <div class="pills" style="margin-bottom:.4rem"><button type="button" class="pill" data-faall="1">Everyone</button>${cities.map(c=>`<button type="button" class="pill" data-facity="${esc(c)}">Everyone from ${esc(c)}</button>`).join('')}<button type="button" class="pill" data-faclear="1">Clear</button></div>
     <div class="pills">${names.map(n=>`<button type="button" class="pill" data-fasel="${esc(n)}" aria-pressed="${sel.has(n)}">${esc(n)}</button>`).join('')}</div>
   </div>
-  <div class="row" style="margin-top:.85rem"><button type="button" class="btn primary" data-faadd="1" ${sel.size?'':'disabled'}>Add flight for ${sel.size} ${sel.size===1?'person':'people'}</button></div>
-  <h2 style="margin-top:1.4rem">Each person’s flights</h2>`;
+  <div class="row" style="margin-top:.85rem"><button type="button" class="btn primary" data-faadd="1" ${sel.size?'':'disabled'}>Add flight for ${sel.size} ${sel.size===1?'person':'people'}</button></div>`;
 }
 function flightsBriefHTML(pname){
   const rows=flightRows().filter(r=>!pname||r.who===pname).sort((a,b)=>((a.date||'')+(a.dep||'')+(a.who||'')).localeCompare((b.date||'')+(b.dep||'')+(b.who||'')));
@@ -18950,16 +18946,62 @@ function isTeam(t=cur){return t&&t.f.team==='Yes'}
 // Saved trips remember a step by position; map it from the order it was saved in (sv) to the same step now
 const STEP_ORDERS={1:['intake','research','legs','team','check','book','res','people','emergency','brief','during','debrief'],
   2:['intake','research','legs','check','book','res','people','emergency','brief','team','during','debrief'],
-  3:['intake','research','check','legs','book','res','people','emergency','brief','team','during','debrief']};
-const STEP_VERSION=4;
+  3:['intake','research','check','legs','book','res','people','emergency','brief','team','during','debrief'],
+  4:['intake','research','check','legs','book','res','expenses','people','emergency','brief','team','during','debrief']};
+const STEP_VERSION=5;
+// Steps that no longer exist open the step that replaced them
+const STEP_MOVED={book:'legs',res:'legs'};
 // Intake's "Budget limits or anything unusual" check was removed; move the tick on the item after it up one place
 function migrateChecks(t){if(!t||t.cv>=1||!t.c)return; const bi=STEPS[0].blocks.findIndex(b=>b.type==='checks'&&b.title==='Done'), k=`intake.${bi}.`;
   if(bi>=0){if(t.c[k+'6'])t.c[k+'5']=true; else delete t.c[k+'5']; delete t.c[k+'6']} t.cv=1}
 // Book and Record's PDFs, hotel-paid and check-in ticks moved to Team for team trips; carry the ticks across
-function migrateChecks2(t){if(!t||t.cv>=2||!t.c)return; const bk=STEPS.findIndex(s=>s.id==='book'), tm=STEPS.findIndex(s=>s.id==='team');
-  const bbi=STEPS[bk].blocks.findIndex(b=>b.type==='checks'&&b.title==='Done'), tbi=STEPS[tm].blocks.findIndex(b=>b.type==='checks'&&b.title==='Done');
+function migrateChecks2(t){if(!t||t.cv>=2||!t.c)return; const tm=STEPS.findIndex(s=>s.id==='team');
+  const bbi=4 /* Book and record's Done block, as it was laid out then */, tbi=STEPS[tm].blocks.findIndex(b=>b.type==='checks'&&b.title==='Done');
   [[7,7],[8,8],[9,9]].forEach(([from,to])=>{if(t.c[`book.${bbi}.${from}`])t.c[`team.${tbi}.${to}`]=true}); t.cv=2}
-function migrateStep(t){migrateChecks(t); migrateChecks2(t); if(!t||t.sv===STEP_VERSION)return t; const old=STEP_ORDERS[t.sv||1], id=old&&old[t.step], ni=STEPS.findIndex(s=>s.id===id); if(ni>=0)t.step=ni; t.sv=STEP_VERSION; return t}
+// Book and record and Reservations were folded into Door to door; carry their ticks across by block title
+function migrateChecks3(t){if(!t||t.cv>=3||!t.c){if(t&&t.c&&!(t.cv>=3))t.cv=3; return}
+  const lg=STEPS.find(s=>s.id==='legs'), at=title=>lg.blocks.findIndex(b=>b.type==='checks'&&b.title===title);
+  const map=[['book.2.','Work trip'],['book.3.','Personal trip'],['book.4.','Booking'],['book.6.','Team'],['res.2.','Restaurants and activities'],['legs.2.','Done']];
+  const old={...t.c}; Object.keys(t.c).forEach(k=>{if(/^(book|res)\./.test(k)||k.startsWith('legs.2.'))delete t.c[k]});
+  map.forEach(([pre,title])=>{const bi=at(title); Object.keys(old).filter(k=>k.startsWith(pre)&&old[k]).forEach(k=>{t.c[`legs.${bi}.${k.slice(pre.length)}`]=true})});
+  t.cv=3}
+function migrateStep(t){migrateChecks(t); migrateChecks2(t); migrateChecks3(t); migrateLegs(t); if(!t||t.sv===STEP_VERSION)return t; const old=STEP_ORDERS[t.sv||1], id0=old&&old[t.step], id=STEP_MOVED[id0]||id0, ni=STEPS.findIndex(s=>s.id===id); if(ni>=0)t.step=ni; t.sv=STEP_VERSION; return t}
+// Older trips kept flights, hotels and reservations in their own tables; move each into the matching leg
+function migrateLegs(t){
+  if(!t||!t.t||t.lv>=1)return; const T=t.t; T.legs=T.legs||[];
+  const names=(T.travellers||[]).map(r=>r.name).filter(Boolean), def=names[0]||'Jaya Yoannidis', who=l=>l.person||def;
+  const has=v=>v!=null&&String(v).trim()!=='';
+  const fill=(leg,o)=>{for(const k in o)if(has(o[k])&&!has(leg[k]))leg[k]=o[k]};
+  const insertFor=(p,leg)=>{const idx=T.legs.map((l,i)=>who(l)===p?i:-1).filter(i=>i>=0);
+    if(!idx.length){T.legs.push(leg);return}
+    // before the first of their legs that comes later (by day, and by time when this leg has one)
+    const later=leg.day?idx.find(i=>{const l=T.legs[i]; return l.day&&(l.day>leg.day||(leg.local&&l.day===leg.day&&l.local&&l.local>leg.local))}):undefined;
+    if(later!==undefined){T.legs.splice(later,0,leg);return}
+    T.legs.splice(idx[idx.length-1]+1,0,leg)};
+  const flights=(T.flights||[]).filter(r=>r.flight||r.airline||r.ref||r.date);
+  const hotels=(T.hotels||[]).filter(x=>has(x.name));
+  const resv=(T.reservations||[]).filter(r=>has(r.name)||has(r.type));
+  flights.forEach(r=>{const p=r.who||def, what=dirWhat(r.dir);
+    const o={airline:r.airline,flight:r.flight,from:r.from,to:r.to,arr:r.arr,seat:r.seat,bags:r.bags,day:r.date,local:r.dep,ref:r.ref};
+    const ex=T.legs.find(l=>who(l)===p&&l.what===what&&!l._m&&!has(l.flight)&&!has(l.airline)&&(!has(l.day)||!has(r.date)||l.day===r.date));
+    const leg=ex||{...blankLeg(what,p)}; fill(leg,o); if((leg.status||'Gap')==='Gap'&&r.status&&r.status!=='Gap')leg.status=r.status; leg._m=1; if(!ex)insertFor(p,leg)});
+  hotels.forEach(x=>{const o={hname:x.name,nights:x.nights,addrLocal:x.addrLocal,desk:x.desk,cancel:x.cancel,where:x.addrEn,ref:x.ref};
+    const nm=x.name.toLowerCase(), same=(a,b)=>{a=(a||'').toLowerCase().split(',')[0].trim(); b=(b||'').toLowerCase().split(',')[0].trim(); return !!a&&!!b&&(a.includes(b)||b.includes(a))};
+    const rooms=(T.rooming||[]).filter(r=>has(r.guests)&&same(r.hotel,x.name)), roomed=names.filter(n=>rooms.some(r=>personMatch(r.guests,n)));
+    const inOf=p=>((rooms.find(r=>personMatch(r.guests,p))||{}).in)||t.f.dateOut||'';
+    const ppl=roomed.length?roomed:(names.length?names:[def]);
+    ppl.forEach(p=>{const hl=T.legs.filter(l=>who(l)===p&&l.what==='Hotel'); if(hl.some(l=>(l.hname||'').toLowerCase()===nm))return;
+      const fits=l=>!has(l.hname)&&!l._m&&(!has(l.where)||[x.name,x.addrEn].some(v=>has(v)&&(l.where.toLowerCase().includes(v.toLowerCase().split(',')[0])||v.toLowerCase().includes(l.where.toLowerCase().split(',')[0]))));
+      const ex=hl.find(fits), leg=ex||{...blankLeg('Hotel',p),day:inOf(p)}; fill(leg,o); leg._m=1; if(!ex)insertFor(p,leg)})});
+  resv.forEach(r=>{const what=r.type==='Restaurant'?'Dinner':r.type==='Party venue'?'Event':r.type==='Other'||!r.type?'Activity':r.type;
+    let ppl=names.filter(n=>personMatch(r.for,n)); if(!ppl.length)ppl=names.length?names:[def];
+    const o={rname:r.name,day:r.date,local:r.time,size:r.size,link:r.link,ref:r.ref,deposit:r.deposit,cancel:r.cancel};
+    ppl.forEach(p=>{const ex=T.legs.find(l=>who(l)===p&&l.what===what&&!l._m&&!has(l.rname)&&(!has(l.day)||!has(r.date)||l.day===r.date));
+      const leg=ex||{...blankLeg(what,p)}; fill(leg,o); if((leg.status||'Gap')==='Gap'&&r.status&&r.status!=='Gap')leg.status=r.status; leg._m=1; if(!ex)insertFor(p,leg)})});
+  T.legs.forEach(l=>{delete l._m});
+  if(flights.length||hotels.length||resv.length)T.premerge={flights:T.flights,hotels:T.hotels,reservations:T.reservations};
+  T.flights=[]; T.hotels=[]; T.reservations=[]; t.lv=1;
+}
 function visSteps(t=cur){return STEPS.map((_,i)=>i).filter(i=>shows(STEPS[i],t))}
 function fixStep(){const v=visSteps(); if(!v.includes(cur.step)){cur.step=v.filter(i=>i<cur.step).pop()??v[0]}}
 function personMatch(text,name){
@@ -18989,7 +19031,7 @@ function teamGridHTML(){
       const dir=k==='s_out'?'Out':k==='s_back'?'Return':null; const fl=dir&&r.name?flightsFor(r.name,dir):[];
       if(fl.length)return `<td class="nm" style="font-weight:400">${fl.map(x=>`${esc(flLabel(x))} · ${x.ref?esc(x.ref):'<span style="color:var(--gap);font-weight:600">no ref</span>'}`).join('<br>')}</td>`;
       return `<td><select data-tg="${ri}|${k}" class="${v==='Gap'?'st-gap':''}" aria-label="${esc(l)} for ${esc(nm)}">${STATUS4.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select></td>`}).join('')}${TEAM_TICKS.map(([k,l])=>`<td class="ck"><input type="checkbox" data-tg="${ri}|${k}" ${r[k]?'checked':''} aria-label="${esc(l)} for ${esc(nm)}"></td>`).join('')}</tr>`}).join('');
-  return `<div class="tbl-wrap"><table class="ed" style="min-width:${Math.round(tot*0.85)}rem"><colgroup>${ws.map(w=>`<col style="width:${(w/tot*100).toFixed(2)}%">`).join('')}</colgroup><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div><p class="status">Names and cities come from Travellers in Intake; flights come from the Flights table in Book and record. “Own way” means they’re sorting it themselves.</p>`;
+  return `<div class="tbl-wrap"><table class="ed" style="min-width:${Math.round(tot*0.85)}rem"><colgroup>${ws.map(w=>`<col style="width:${(w/tot*100).toFixed(2)}%">`).join('')}</colgroup><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div><p class="status">Names and cities come from Travellers in Intake; flights come from each person’s flight legs in Door to door. “Own way” means they’re sorting it themselves.</p>`;
 }
 function resGapsHTML(){
   const rs=cur.t.reservations||[]; if(!rs.length)return '<p class="status">No reservations yet. Add a row for each restaurant, venue or activity.</p>';
@@ -19101,6 +19143,7 @@ function legCardsHTML(b,rows,LP,optBtn){
     return `<div class="legcard ${(r.status||'Gap')==='Gap'?'is-gap':''}" data-ri="${ri}">
       <div class="lc-top"><button type="button" class="lc-grip" data-grip="${ri}" aria-label="Move leg ${pos}, ${esc(r.what||'')}. Drag, or use the up and down arrow keys" title="Drag to move this leg"><span aria-hidden="true">⠿</span><b>${pos}</b></button>${b.cols.filter(c=>top.includes(c.k)).map(field).join('')}<button class="del lc-del" data-del="legs:${ri}" aria-label="Remove leg ${ri+1}" title="Remove this leg">×</button></div>
       <div class="lc-grid">${b.cols.filter(c=>!top.includes(c.k)).map(field).join('')}</div>
+      ${(()=>{const kd=legKind(r.what), det=(LEG_DETAILS[kd]||[]).filter(c=>!c.china||cur.f.china==='Yes'); return det.length?`<div class="lc-kind"><div class="lc-h">${LEG_DETAIL_TITLES[kd]}</div><div class="lc-grid">${det.map(field).join('')}</div></div>`:''})()}
       <div class="lc-more"><div class="lc-h">Extra details</div>${extra}
         ${files?`<div class="lf-list">${files}</div>`:''}
         <div class="row lc-acts"><button type="button" class="btn quiet" data-lxadd="${ri}">+ Add field</button><button type="button" class="btn quiet" data-lfattach="${ri}">Attach file</button><button type="button" class="btn quiet" data-lflink="${ri}">Add link</button><button type="button" class="btn quiet lc-copybtn" data-lc1="${ri}" aria-expanded="${legCopyOne&&legCopyOne.ri===ri}">Copy to others</button></div></div>
@@ -19136,7 +19179,7 @@ function bookingMessage(){
   if(f.bcHotel)L.push(`Hotel: ${f.bcHotel}`);
   const grp={}; flightRows().forEach(r=>{const k=[r.dir,flLabel(r),r.date,r.from,r.to,r.dep,r.arr].join('|');(grp[k]=grp[k]||{r,ns:[]}).ns.push(r.who||'?')});
   Object.values(grp).forEach(({r,ns})=>L.push(`${r.dir||'Flight'}: ${flLabel(r)}${r.date?` ${dayLabel(r.date)}`:''}${r.from||r.to?` ${r.from||'?'} ${r.dep||''} → ${r.to||'?'} ${r.arr||''}`.replace(/\s+/g,' '):''} (${ns.length}): ${ns.join(', ')}`));
-  const rs=(cur.t.reservations||[]).filter(r=>r.name);
+  const rs=resvRows(cur).filter(r=>r.name);
   if(rs.length)L.push(`Reservations: ${rs.map(r=>`${r.name}${r.date?` ${dayLabel(r.date)}`:''}${r.time?` ${r.time}`:''}${r.size?` for ${r.size}`:''}${r.deposit?` (${r.deposit})`:''}`).join('; ')}`);
   if(f.bcOther)L.push(`Not in the profile, please decide: ${f.bcOther}`);
   L.push('Reply A or B, or tell me what to change.');
@@ -19149,7 +19192,8 @@ function legPerson(){
   if(!ns.includes(cur.legP))cur.legP=ns[0]; return cur.legP;
 }
 function legsOf(name){return (cur.t.legs||[]).filter(l=>l.person===name)}
-function legExtrasBrief(l){const x=(l.extra||[]).filter(e=>e.k||e.v).map(e=>`${esc(e.k)}${e.k&&e.v?': ':''}${esc(e.v)}`), n=(l.files||[]).length;
+function legExtrasBrief(l){const kd=legKind(l.what), kx=kd&&kd!=='flight'?(LEG_DETAILS[kd]||[]).filter(c=>l[c.k]&&!(c.china&&cur.f.china!=='Yes')).map(c=>`${esc(c.label)}: ${esc(c.type==='date'?dayLabel(l[c.k]):l[c.k])}`):[];
+  const x=[...kx,...(l.extra||[]).filter(e=>e.k||e.v).map(e=>`${esc(e.k)}${e.k&&e.v?': ':''}${esc(e.v)}`)], n=(l.files||[]).length;
   return x.length||n?`<div style="color:#60676C;font-size:10.5px;margin-top:2px">${[...x,...(n?[`📎 ${n} attached, see Attached tickets and documents`]:[])].join('<br>')}</div>`:''}
 // Every file attached on Door to Door, linked, for the brief (one person's, or everyone's)
 function docsBrief(t,pname,multi){
@@ -19311,7 +19355,7 @@ function renderStep(){
     if(b.type==='table'&&b.perPerson)html+=legViewToggleHTML()+(cur.legView==='overview'?legOverviewHTML():cur.legView==='map'?legMapHTML():legTabsHTML()+legStartHTML()+tableHTML(b)+legCopyHTML());
     else if(b.type==='table'&&b.key==='rooming'&&!roomingOn())html+=`<p class="status" style="margin-top:0">Only needed if you’re booking the rooms yourself.</p><button type="button" class="btn" data-opt="rooming">Add a rooming list</button>`;
     else if(b.type==='table')html+=tableHTML(b)+(b.key==='rooming'&&!(cur.t.rooming||[]).some(r=>r.hotel||r.guests||r.ref)?`<button type="button" class="btn quiet add" data-opt="rooming">Hide the rooming list</button>`:'');
-    if(b.type==='flights')html+=flightAddHTML()+tableHTML(b);
+    if(b.type==='flightadd')html+=(cur.legView==='overview'||cur.legView==='map')?'<p class="status" style="margin:0">Switch to Detailed to add a flight for several people.</p>':flightAddHTML();
     if(b.type==='checks')html+=`<ul class="checks">${b.items.map((it,ii)=>{if(!shows(it))return ''; const k=`${s.id}.${bi}.${ii}`;return `<li><label><input type="checkbox" data-check="${k}" ${cur.c[k]?'checked':''}><span>${esc(itemText(it))}</span></label></li>`}).join('')}</ul>`;
     if(b.type==='countries'){const cs=routeCountries(),un=unlistedCities();
       html+=`<h2>Entry rules to check</h2>`+(cs.length||un.length?`<p class="status">Check each on the official government or embassy site today, for every traveller’s passport.</p><ul class="countries">${cs.map(c=>`<li>${esc(c)}</li>`).join('')}${un.map(c=>`<li>${esc(c)} (country not recognised, check which it is)</li>`).join('')}</ul>`:`<p class="status">Add destinations in the Intake step and the countries show here.</p>`);}
@@ -19354,12 +19398,12 @@ function briefBody(pi=null){
   const f=cur.f,t=cur.t; const team=isTeam(); const multi=(t.travellers||[]).filter(r=>r.name).length>1;
   const P=pi!=null?(t.travellers||[])[pi]:null; const pname=P?P.name||'':'';
   const fdate=d=>d?dayLabel(d):'';
-  const resv=(t.reservations||[]).filter(r=>(r.name||r.type)&&personMatch(r.for,pname)).sort((a,b)=>((a.date||'')+(a.time||'')).localeCompare((b.date||'')+(b.time||'')));
+  const resv=resvRows(cur,pname);
   const rooms=(t.rooming||[]).filter(r=>(r.hotel||r.guests)&&(!P||personMatch(r.guests,pname)));
   const fmt=d=>{if(!d)return '';const x=new Date(d+'T00:00');return isNaN(x)?d:x.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
   const dates=(f.dateOut||f.dateBack)?`${fmt(f.dateOut)} to ${fmt(f.dateBack)}`:'';
   const rowsOf=(arr,cols)=>arr.filter(r=>cols.some(c=>r[c])).map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c]||'')}</td>`).join('')}</tr>`).join('');
-  const hotels=(t.hotels||[]).filter(h=>h.name);
+  const hotels=hotelRows(cur,pname);
   const contacts=(t.contacts||[]).filter(c=>c.person||c.phone);
   const ckIn=f.checkinTime?` at ${esc(f.checkinTime)}`:'';
   const decisions=(t.decisions||[]).filter(d=>d.decision);
@@ -19473,7 +19517,7 @@ document.addEventListener('input',e=>{
   if(el.dataset.exp!==undefined){const [i,k]=el.dataset.exp.split('|'); expensesList()[+i][k]=el.value; queueSave(); expDocSoon(); const sm=$('#expSum'); if(sm)sm.innerHTML=expSummaryHTML(); return}
   if(el.dataset.lx!==undefined){const [ri,i,k]=el.dataset.lx.split(':'); const x=cur.t.legs[+ri].extra[+i]; x[k]=el.value; queueSave(); return}
   if(el.dataset.t!==undefined){const row=cur.t[el.dataset.t][+el.dataset.r]; row[el.dataset.c]=el.value;
-    if(el.dataset.t==='flights'&&el.dataset.c==='ref'&&el.value.trim()&&(row.status||'Gap')==='Gap'){row.status='Booked'; const ss=el.closest('tr,.legcard').querySelector('[data-c="status"]'); if(ss)ss.value='Booked'; el.closest('tr,.legcard').classList.remove('is-gap')}
+    if((el.dataset.t==='flights'||el.dataset.t==='legs')&&el.dataset.c==='ref'&&el.value.trim()&&(row.status||'Gap')==='Gap'){row.status='Booked'; const ss=el.closest('tr,.legcard').querySelector('[data-c="status"]'); if(ss)ss.value='Booked'; el.closest('tr,.legcard').classList.remove('is-gap')}
     if(el.dataset.c==='status'){el.closest('tr,.legcard').classList.toggle('is-gap',el.value==='Gap')}
     if(el.dataset.t==='legs'&&el.dataset.c==='what'){queueSave(); refreshDerived(); renderStep(); const o=document.querySelector(`[data-legwhat="${el.dataset.r}"]`); if(o)o.focus(); return}
     {const ml=el.parentElement&&el.parentElement.querySelector('.maplink'); if(ml){delete row[el.dataset.c+'Pt']; ml.href=mapUrl(el.value); ml.hidden=!el.value.trim(); if(document.activeElement===el)queuePlaces(el); else placeSkip=false}}
@@ -19520,9 +19564,11 @@ document.addEventListener('click',async e=>{
     else if(b.dataset.facity)(cur.t.travellers||[]).filter(r=>r.name&&r.from===b.dataset.facity).forEach(r=>sel.add(r.name));
     else sel=new Set();
     fa.sel=[...sel]; queueSave(); renderStep(); return}
-  if(cur&&e.target.closest('[data-faadd]')){const fa=cur.fa||{}; const ns=fa.sel||[]; if(!ns.length)return; cur.t.flights=cur.t.flights||[];
-    ns.forEach(n=>cur.t.flights.push({status:'Gap',who:n,dir:fa.dir||'Out',airline:fa.airline||'',flight:fa.flight||'',date:fa.date||'',from:fa.from||'',to:fa.to||'',dep:fa.dep||'',arr:fa.arr||'',ref:'',seat:'',bags:''}));
-    const k=ns.length; cur.fa={dir:fa.dir||'Out',sel:[]}; queueSave(); renderStep(); refreshDerived(); toast(`Added ${k} flight row${k>1?'s':''}. Add each booking ref and seat.`); return}
+  if(cur&&e.target.closest('[data-faadd]')){const fa=cur.fa||{}; const ns=fa.sel||[]; if(!ns.length)return; cur.t.legs=cur.t.legs||[];
+    const what=dirWhat(fa.dir||'Out'), o={airline:fa.airline||'',flight:fa.flight||'',day:fa.date||'',from:fa.from||'',to:fa.to||'',local:fa.dep||'',arr:fa.arr||''};
+    ns.forEach(n=>{const ex=cur.t.legs.find(l=>l.person===n&&l.what===what&&!l.flight&&!l.airline&&!l.ref);
+      if(ex)Object.keys(o).forEach(k=>{if(o[k]&&!ex[k])ex[k]=o[k]}); else cur.t.legs.push({...blankLeg(what,n),...o})});
+    const k=ns.length; cur.fa={dir:fa.dir||'Out',sel:[]}; queueSave(); renderStep(); refreshDerived(); toast(`Added ${what.toLowerCase()} for ${k} ${k>1?'people':'person'}. Add each booking ref and seat on their leg.`); return}
   const lp=e.target.closest('[data-legp]'); if(lp&&cur){cur.legP=lp.dataset.legp; cur.legCopy=[]; queueSave(); renderStep(); return}
   if(cur&&e.target.closest('[data-lstart]')){const P=legPerson(); DEFAULT_LEGS.forEach(w=>cur.t.legs.push(blankLeg(w,P))); queueSave(); renderStep(); refreshDerived(); return}
   const lf=e.target.closest('[data-lfrom]'); if(lf&&cur){const P=legPerson(); legsOf(lf.dataset.lfrom).forEach(l=>cur.t.legs.push(cloneLeg(l,P))); queueSave(); renderStep(); refreshDerived(); toast(`Copied ${lf.dataset.lfrom}’s legs`); return}
