@@ -8,27 +8,30 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400..900;1,400..900&family=Mona+Sans:ital,wdth,wght@0,75..125,200..900;1,75..125,200..900&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#111111">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
 :root{
-  --bg:#EDF1EE;--surface:#FFFFFF;--ink:#1D2A2E;--muted:#5A6A6D;--line:#C9D3CF;
-  --accent:#0E6E62;--accent-ink:#FFFFFF;--gap:#B4441A;--soft:#DDE7E3;
-  --font:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --bg:#F4F2EC;--surface:#FFFFFF;--ink:#111111;--muted:#60676C;--line:#D9D5CA;
+  --accent:#111111;--accent-ink:#FFFFFF;--gap:#B4441A;--soft:#EAE7DD;
+  --yellow:#F3E600;--outline:#111111;
+  --font:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --display:"Mona Sans","Figtree",system-ui,sans-serif;
   color-scheme:light;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#11191B;--surface:#192326;--ink:#E3ECEA;--muted:#93A4A3;--line:#2D3C3F;
-    --accent:#4FB7A6;--accent-ink:#0A1412;--gap:#F08A5D;--soft:#203030;color-scheme:dark;
+    --bg:#111111;--surface:#1B1C1D;--ink:#F4F2EC;--muted:#A9AEB1;--line:#35383B;
+    --accent:#F4F2EC;--accent-ink:#111111;--gap:#F08A5D;--soft:#25272A;--outline:#3C3F43;color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#11191B;--surface:#192326;--ink:#E3ECEA;--muted:#93A4A3;--line:#2D3C3F;
-  --accent:#4FB7A6;--accent-ink:#0A1412;--gap:#F08A5D;--soft:#203030;color-scheme:dark;
+  --bg:#111111;--surface:#1B1C1D;--ink:#F4F2EC;--muted:#A9AEB1;--line:#35383B;
+  --accent:#F4F2EC;--accent-ink:#111111;--gap:#F08A5D;--soft:#25272A;--outline:#3C3F43;color-scheme:dark;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:border-box}
@@ -169,17 +172,23 @@ pre.msg{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
 .nav-foot{display:flex;justify-content:space-between;gap:1rem;margin-top:1.5rem}
 
 .brief-wrap{overflow-x:auto;background:var(--bg);border-radius:8px;padding:1rem;border:1px solid var(--line)}
-.briefdoc{width:794px;background:#fff;color:#1D2A2E;padding:40px 44px;font-family:var(--font);font-size:11.5px;line-height:1.4;margin:0 auto}
-.briefdoc h1{font-size:26px;margin:0 0 2px;color:#1D2A2E}
-.briefdoc .sub{color:#5A6A6D;margin:0 0 14px}
-.briefdoc h2{font-size:13px;margin:16px 0 6px;padding-bottom:3px;border-bottom:2px solid #0E6E62;color:#0E6E62}
-.briefdoc table{border-collapse:collapse;width:100%}
-.briefdoc th,.briefdoc td{border:1px solid #C9D3CF;padding:4px 6px;text-align:left;vertical-align:top}
-.briefdoc th{background:#EDF1EE;font-weight:600}
+.briefdoc{width:794px;background:#F4F2EC;color:#111111;padding:0 0 40px;font-family:"Figtree",system-ui,sans-serif;font-size:11.5px;line-height:1.45;margin:0 auto}
+.briefdoc .bd-top{display:flex;justify-content:space-between;background:#111111;color:#FFFFFF;padding:12px 44px;font-weight:800;font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.briefdoc .bd-hero{background:#F3E600;padding:26px 44px 22px}
+.briefdoc .bd-eye{margin:0 0 6px;font-weight:800;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#111111}
+.briefdoc h1{font-family:"Mona Sans","Figtree",sans-serif;font-weight:900;font-style:italic;font-stretch:112.5%;text-transform:uppercase;font-size:34px;line-height:1.02;letter-spacing:-.01em;margin:0 0 8px;color:#111111}
+.briefdoc .sub{color:#111111;margin:0;font-size:12px}
+.briefdoc .bd-hero .blank{color:#111111;text-decoration:underline wavy #B4441A}
+.briefdoc .bd-body{padding:4px 44px 0}
+.briefdoc h2{font-family:"Mona Sans","Figtree",sans-serif;font-weight:900;font-style:italic;font-stretch:112.5%;text-transform:uppercase;font-size:15px;letter-spacing:-.005em;margin:22px 0 8px;color:#111111}
+.briefdoc table{border-collapse:collapse;width:100%;background:#FFFFFF;margin-bottom:6px}
+.briefdoc th,.briefdoc td{border:1px solid #D9D5CA;padding:5px 7px;text-align:left;vertical-align:top}
+.briefdoc th{background:#F3E600;font-weight:700;color:#111111;border-color:#F3E600;border-bottom:1.5px solid #111111}
 .briefdoc ul{margin:4px 0;padding-left:16px}
-.briefdoc .blank{color:#B4441A}
-.briefdoc a{color:#0E6E62;text-decoration:underline}
+.briefdoc .blank{color:#B4441A;font-weight:600}
+.briefdoc a{color:#111111;text-decoration:underline;font-weight:600}
 .briefdoc p{margin:3px 0}
+.briefdoc .bd-foot{margin:22px 44px 0;padding-top:8px;border-top:1.5px solid #111111;display:flex;justify-content:space-between;color:#60676C;font-size:10px}
 
 .empty{max-width:34rem;padding:3rem 0}
 select.st-gap{border-color:var(--gap);color:var(--gap);font-weight:600}
@@ -198,7 +207,7 @@ table.ed td.nm{font-weight:600;vertical-align:middle;padding-left:.4rem;color:va
 .citylist li .pl small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .legview{margin-bottom:1rem}
 .legmap{height:28rem;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--soft);z-index:0}
-.pin{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#0E6E62;color:#fff;font:700 13px/1 var(--font);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.pin{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#111111;color:#F3E600;font:800 13px/1 var(--font);border:2px solid #F3E600;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .pin.pin-gap{background:#B4441A}
 .map-h{font-size:1rem;margin:1.25rem 0 .5rem}
 .segs{list-style:none;margin:0;padding:0}
@@ -328,6 +337,53 @@ body.noselect{user-select:none;-webkit-user-select:none;cursor:grabbing}
   .save-state{text-align:left}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- AMAHC brand layer ----------
+   Brand kit: Mona Sans Black Italic SemiExpanded caps for headlines and buttons, Figtree for the rest.
+   Yellow #F3E600 is a fill only: never yellow text, and black text sits on it. Pill buttons, 24px cards with a 3px black outline. */
+header.top{background:#111111;color:#FFFFFF;border-bottom:0}
+body::before{background:#111111}
+.brand{font-family:var(--display);font-weight:900;font-style:italic;font-stretch:112.5%;text-transform:uppercase;letter-spacing:-.005em;font-size:1.15rem}
+.brand small{font-family:var(--font);font-style:normal;font-stretch:100%;text-transform:none;color:#B9BDBF;font-weight:500}
+.top select{background:#FFFFFF;color:#111111;border:0;border-radius:999px;padding:.5rem .9rem}
+.top .btn{background:transparent;color:#FFFFFF;border:1.5px solid #FFFFFF}
+.top .btn:hover{background:#FFFFFF;color:#111111;border-color:#FFFFFF}
+.top .btn.primary{background:var(--yellow);color:#111111;border:2px solid var(--yellow)}
+.top .btn.primary:hover{background:#FFFFFF;border-color:#FFFFFF}
+.top .btn.quiet{border-color:transparent;color:#C9CCCE}
+.top .btn.quiet:hover{background:transparent;color:#FFFFFF;border-color:transparent;text-decoration:underline}
+.top .save-state{color:#B9BDBF}
+:root{--pill-pad:.5rem 1.05rem}
+.btn{border-radius:999px;padding:var(--pill-pad);font-weight:600;border:1.5px solid var(--line)}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--yellow);color:#111111;border:2px solid #111111;font-weight:800;text-transform:uppercase;letter-spacing:.02em;font-size:.92rem}
+.btn.primary:hover{background:#111111;color:#FFFFFF}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary:disabled:hover{background:var(--yellow);color:#111111}
+.pill{border:1.5px solid var(--line);background:var(--surface);font-weight:600}
+.pill:hover{border-color:var(--ink)}
+.pill[aria-pressed="true"]{background:var(--yellow);border-color:#111111;color:#111111;font-weight:800}
+.step-num{font-family:var(--font);font-stretch:100%;font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem}
+h1{font-family:var(--display);font-weight:900;font-style:italic;font-stretch:112.5%;text-transform:uppercase;letter-spacing:-.01em;line-height:.98}
+section.block{border:3px solid var(--outline);border-radius:24px;padding:1.25rem 1.4rem}
+section.block h2{font-family:var(--display);font-weight:900;font-style:italic;font-stretch:112.5%;text-transform:uppercase;letter-spacing:-.005em;font-size:1.1rem}
+section.block.note{border:0;background:var(--yellow);color:#111111}
+section.block.note a{color:#111111}
+.legcard,.expcard,.exp-sum,.legmap,.cal{border-radius:16px}
+input,select,textarea{border-radius:10px}
+input:focus,select:focus,textarea:focus{border-color:var(--ink);outline:none;box-shadow:0 0 0 3px var(--yellow)}
+.route li.done .stop{background:var(--yellow);border-color:#111111}
+.route li.part .stop{border-color:#111111;background:linear-gradient(90deg,var(--yellow) 50%,var(--bg) 50%)}
+.route li.current .stop{border-color:var(--ink);box-shadow:0 0 0 4px var(--yellow)}
+.route li.current .lbl{color:var(--ink);text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--yellow);text-underline-offset:4px}
+.cd.fx,.tag.fx{background:var(--yellow);border-color:#111111;color:#111111}
+.sw.fx{background:var(--yellow);border:1px solid #111111}
+.chip{background:var(--soft)}
+.brief-wrap{border-radius:24px;background:var(--soft);border:0;padding:1.25rem}
+.toast{border-radius:999px;background:#111111;color:#FFFFFF;border:2px solid var(--yellow)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.primary{border-color:var(--yellow)}:root:not([data-theme="light"]) .btn.primary:hover{background:#FFFFFF;border-color:#FFFFFF}:root:not([data-theme="light"]) section.block.note{background:var(--soft);color:var(--ink);border-left:6px solid var(--yellow)}}
+:root[data-theme="dark"] .btn.primary{border-color:var(--yellow)}
+:root[data-theme="dark"] section.block.note{background:var(--soft);color:var(--ink);border-left:6px solid var(--yellow)}
 </style>
 </head>
 <body>
@@ -18333,6 +18389,9 @@ function dayPlanHTML(fd){return `<div class="f wide"><span>${esc(fd.label)}</spa
 const CURRENCIES=['AUD','CNY','HKD','USD','SGD','EUR','GBP','JPY','NZD','PHP','MYR','THB','IDR','VND','KRW','TWD','MOP','AED','QAR'];
 const BUDGET_FOR=['Whole trip','Flights','Hotel per night','Per day','Ground transport','Other'];
 let calMode='Fixed', calView=null;
+// Whose brief the Trip brief preview shows: null = the whole trip (everyone), or a traveller's index
+let briefPick=null;
+function briefPickOK(){const r=briefPick===null?null:((cur&&cur.t.travellers)||[])[briefPick]; if(briefPick!==null&&!(r&&r.name&&isTeam()))briefPick=null; return briefPick}
 function isoToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function timesInner(){
   cur.times=cur.times||{};
@@ -19089,7 +19148,7 @@ function legPerson(){
 }
 function legsOf(name){return (cur.t.legs||[]).filter(l=>l.person===name)}
 function legExtrasBrief(l){const x=(l.extra||[]).filter(e=>e.k||e.v).map(e=>`${esc(e.k)}${e.k&&e.v?': ':''}${esc(e.v)}`), n=(l.files||[]).length;
-  return x.length||n?`<div style="color:#5A6A6D;font-size:10.5px;margin-top:2px">${[...x,...(n?[`📎 ${n} attached, see Attached tickets and documents`]:[])].join('<br>')}</div>`:''}
+  return x.length||n?`<div style="color:#60676C;font-size:10.5px;margin-top:2px">${[...x,...(n?[`📎 ${n} attached, see Attached tickets and documents`]:[])].join('<br>')}</div>`:''}
 // Every file attached on Door to Door, linked, for the brief (one person's, or everyone's)
 function docsBrief(t,pname,multi){
   const legs=(t.legs||[]).filter(l=>(l.files||[]).length&&(!pname||l.person===pname)).sort((a,b)=>multi&&!pname?(a.person||'').localeCompare(b.person||''):0);
@@ -19172,8 +19231,8 @@ async function initLegMap(){
     const li=document.createElement('li'); li.dataset.zoom=JSON.stringify([[a.pt.lat,a.pt.lon],[b.pt.lat,b.pt.lon]]); li.innerHTML=`<span class="seg-n">${i+1} → ${i+2}</span><span class="seg-p">${esc(a.where)} <span class="status">to</span> ${esc(b.where)}</span><span class="seg-t">${km>FLIGHT_KM?`Flight · about ${Math.round(km).toLocaleString()} km`:'Working out drive…'}</span>${km>FLIGHT_KM?'':`<a href="${esc(dirUrl(a.pt,b.pt))}" target="_blank" rel="noopener">Directions</a>`}`; segs.appendChild(li);
     if(km>FLIGHT_KM){L.polyline([[a.pt.lat,a.pt.lon],[b.pt.lat,b.pt.lon]],{color:'#5A6A6D',weight:2,dashArray:'6 8'}).addTo(map); continue}
     driveRoute(a.pt,b.pt).then(r=>{if(mapObj!==map)return; const t=li.querySelector('.seg-t');
-      if(r){t.textContent=`Drive · ${fmtMins(r.secs)} · ${r.km<10?r.km.toFixed(1):Math.round(r.km)} km`; li.dataset.zoom=JSON.stringify(r.line.filter((_,k)=>k%10===0).concat([r.line[r.line.length-1]])); L.polyline(r.line,{color:'#0E6E62',weight:4,opacity:.85}).addTo(map)}
-      else{t.textContent='Drive time unavailable'; L.polyline([[a.pt.lat,a.pt.lon],[b.pt.lat,b.pt.lon]],{color:'#0E6E62',weight:3,dashArray:'2 6'}).addTo(map)}});
+      if(r){t.textContent=`Drive · ${fmtMins(r.secs)} · ${r.km<10?r.km.toFixed(1):Math.round(r.km)} km`; li.dataset.zoom=JSON.stringify(r.line.filter((_,k)=>k%10===0).concat([r.line[r.line.length-1]])); L.polyline(r.line,{color:'#111111',weight:4,opacity:.85}).addTo(map)}
+      else{t.textContent='Drive time unavailable'; L.polyline([[a.pt.lat,a.pt.lon],[b.pt.lat,b.pt.lon]],{color:'#111111',weight:3,dashArray:'2 6'}).addTo(map)}});
   }
   const opts=mapStops.map((s,i)=>`<option value="${i}">${i+1}. ${esc(s.where)}</option>`).join('');
   const f=document.getElementById('mcFrom'), t=document.getElementById('mcTo'); f.innerHTML=opts; t.innerHTML=opts; if(mapStops.length>1)t.value=String(mapStops.length-1);
@@ -19260,7 +19319,7 @@ function renderStep(){
     if(b.type==='resgaps')html+=`<h2>Coverage</h2><div id="resGaps">${resGapsHTML()}</div>`;
     if(b.type==='gaps')html+=`<h2>Coverage</h2><div id="gaps">${gapsHTML()}</div>`;
     if(b.type==='bookingcheck')html+=`<h2>Message to send</h2><pre class="msg" id="bcMsg">${esc(bookingMessage())}</pre><button class="btn primary" id="copyMsg">Copy message</button>`;
-    if(b.type==='brief')html+=`<h2>Preview</h2><div class="row" style="margin-bottom:.75rem"><button class="btn primary" id="dlPdf">Download ${isTeam()?'full team':'trip'} brief PDF</button><span class="status" id="pdfStatus"></span></div>${isTeam()?`<p class="status" style="margin:0">Personal briefs (only that person’s flights, room, legs and reservations):</p><div class="pbriefs">${(cur.t.travellers||[]).map((r,i)=>r.name?`<button class="btn" data-pbrief="${i}">${esc(r.name)}</button>`:'').join('')||'<span class="status">Add names in the Travellers table first.</span>'}</div>`:''}<div class="brief-wrap"><div id="brief" class="briefdoc">${briefHTML()}</div></div>`;
+    if(b.type==='brief')html+=`<h2>Preview</h2><div id="briefCtl">${briefCtlHTML()}</div><div class="brief-wrap"><div id="brief" class="briefdoc">${briefHTML(briefPickOK())}</div></div>`;
     html+='</section>';
   });
   html+=`<div class="nav-foot"><button class="btn" data-go="${prev??-1}" ${prev===undefined?'disabled':''}>Previous step</button>${next!==undefined?`<button class="btn primary" data-go="${next}">Next: ${esc(titleCase(STEPS[next].title))}</button>`:''}</div>`;
@@ -19272,13 +19331,22 @@ function refreshDerived(){
   const tg=$('#teamGaps'); if(tg)tg.innerHTML=teamGapsHTML();
   const rg=$('#resGaps'); if(rg)rg.innerHTML=resGapsHTML();
   const m=$('#bcMsg'); if(m)m.textContent=bookingMessage();
-  const br=$('#brief'); if(br)br.innerHTML=briefHTML();
+  const br=$('#brief'); if(br)br.innerHTML=briefHTML(briefPickOK()); const bc=$('#briefCtl'); if(bc&&!bc.contains(document.activeElement))bc.innerHTML=briefCtlHTML();
   const opt=$('#tripSelect').querySelector(`option[value="${cur.id}"]`); if(opt)opt.textContent=tripName(cur);
 }
-function renderAll(){calView=null;renderTripSelect();renderRail();renderStep()}
+function renderAll(){calView=null;briefPick=null;renderTripSelect();renderRail();renderStep()}
 
 /* ---------- trip brief ---------- */
 function B(v){return v?esc(v):'<span class="blank">[blank]</span>'}
+// Pick whose brief to look at, then download exactly what's on screen
+function briefCtlHTML(){
+  const pi=briefPickOK(), team=isTeam(), who=pi===null?null:cur.t.travellers[pi].name;
+  const named=team?(cur.t.travellers||[]).map((r,i)=>r.name?`<button type="button" class="pill" data-pbrief="${i}" aria-pressed="${pi===i}">${esc(r.name)}</button>`:'').join(''):'';
+  return `${team?`<p class="status" style="margin:0">Whose brief? A personal brief shows only that person’s flights, room, legs and reservations.</p>
+  <div class="pbriefs" role="group" aria-label="Whose brief to preview"><button type="button" class="pill" data-pbrief="all" aria-pressed="${pi===null}">Everyone (full team)</button>${named||'<span class="status">Add names in the Travellers table to preview each person’s brief.</span>'}</div>`:''}
+  <div class="row" style="margin-bottom:.75rem"><button class="btn primary" id="dlPdf">Download ${who?esc(who)+'’s':team?'full team':'trip'} brief PDF</button><span class="status" id="pdfStatus"></span></div>
+  ${who?`<p class="status" style="margin:0 0 .5rem">Showing <strong>${esc(who)}</strong>’s brief, exactly as it will download.</p>`:''}`;
+}
 function briefHTML(pi=null){return briefBody(pi).replace(/<h2>([^<]*)<\/h2>/g,(m,t)=>'<h2>'+titleCase(t)+'</h2>')}
 function briefBody(pi=null){
   const f=cur.f,t=cur.t; const team=isTeam(); const multi=(t.travellers||[]).filter(r=>r.name).length>1;
@@ -19293,8 +19361,11 @@ function briefBody(pi=null){
   const contacts=(t.contacts||[]).filter(c=>c.person||c.phone);
   const ckIn=f.checkinTime?` at ${esc(f.checkinTime)}`:'';
   const decisions=(t.decisions||[]).filter(d=>d.decision);
-  return `<h1>Trip brief: ${B(f.destination||f.tripName)}${P?` · ${esc(pname)}`:''}</h1>
-  <p class="sub">${dates?esc(dates):'<span class="blank">[dates]</span>'}${f.kind==='Personal'?' · Personal trip':''}${team?' · Team trip':''} · Prepared by Anj Tino</p>
+  const kindTxt=f.kind==='Personal'?'Personal trip':team?'Team trip':'Business trip';
+  return `<div class="bd-top"><span>A Man &amp; His Cave</span><span>Trip brief${P?' · Personal':''}</span></div>
+  <div class="bd-hero"><p class="bd-eye">${P?`Prepared for ${esc(pname)}`:team?'Whole team':'Trip brief'}</p><h1>${B(f.destination||f.tripName)}</h1>
+  <p class="sub">${dates?esc(dates):'<span class="blank">[dates]</span>'} · ${kindTxt} · Prepared by Anj Tino</p></div>
+  <div class="bd-body">
   ${P&&(P.from||P.room||P.notes)?`<h2>Your details</h2><table><tr><th>Flying from</th><th>Room</th><th>Notes</th></tr><tr><td>${esc(P.from||'')}</td><td>${esc(P.room||'')}</td><td>${esc(P.notes||'')}</td></tr></table>`:''}
   ${flightsBriefHTML(P?pname:'')}
   <h2>${team?(P?'Team contacts':'Team'):'Travellers'}</h2>
@@ -19318,7 +19389,7 @@ function briefBody(pi=null){
   ${docsBrief(t,pname,multi)}
   <h2>Who meets you and who to call</h2>
   <table><tr><th>Person</th><th>Role</th><th>When and where</th><th>Phone / WeChat / WhatsApp</th></tr>${contacts.map(c=>`<tr><td>${esc(c.person)}</td><td>${esc(c.role)}</td><td>${esc(c.when)}</td><td>${esc(c.phone)}</td></tr>`).join('')}
-  <tr><td>Anj Tino</td><td>EA</td><td>Daily check-in${ckIn}</td><td></td></tr></table>
+  ${contacts.some(c=>/\banj\b/i.test(c.person||''))?'':`<tr><td>Anj Tino</td><td>EA</td><td>Daily check-in${ckIn}</td><td></td></tr>`}</table>
   <h2>Emergency plan</h2>
   <table><tr><th>City</th><th>Emergency contact (can reach you in person)</th><th>Phone / WeChat / WhatsApp</th><th>Hotel front desk</th></tr>${rowsOf(t.cities||[],['city','contact','phone','desk'])}</table>
   <ul>${isIntl()?`<li>Australian embassy or consulate: ${B(f.consulate)}</li>
@@ -19334,26 +19405,28 @@ function briefBody(pi=null){
   <li>Phone: ${B(f.phone)}${f.china==='Yes'?'. In mainland China, Google, Gmail, WhatsApp and Slack need roaming data or a plan that works there':''}</li></ul>`:''}
   <h2>Return plan</h2>
   <ul><li>Transfer to the airport: ${B(f.retTransfer)}</li><li>Before you leave: ${B(f.retBefore)}</li><li>Back at work: ${B(f.retWork)}</li></ul>
-  ${decisions.length&&!P?`<h2>Open decisions (need your answer)</h2><table><tr><th>Decision</th><th>Options</th><th>Recommendation</th><th>Needed by</th></tr>${rowsOf(decisions,['decision','options','rec','by'])}</table>`:''}`;
+  ${decisions.length&&!P?`<h2>Open decisions (need your answer)</h2><table><tr><th>Decision</th><th>Options</th><th>Recommendation</th><th>Needed by</th></tr>${rowsOf(decisions,['decision','options','rec','by'])}</table>`:''}</div>
+  <div class="bd-foot"><span>A Man &amp; His Cave · ${esc(tripName(cur))}</span><span>Questions? Message Anj Tino on Slack</span></div>`;
 }
 async function downloadPdf(pi=null){
   if(pi!==null&&typeof pi==='object')pi=null;
   const stEl=$('#pdfStatus'); const st={set textContent(v){ if(stEl)stEl.textContent=v; else if(v)toast(v)}};
   if(!cur)return;
   if(!window.jspdf||!window.html2canvas){st.textContent='The PDF tools didn’t load. Reload the page and try again.';return}
-  let el=pi===null?$('#brief'):null, tmp=null;
+  const onScreen=$('#brief'); let el=onScreen&&pi===briefPickOK()?onScreen:null, tmp=null;
   if(!el){tmp=document.createElement('div'); tmp.style.cssText='position:fixed;left:-10000px;top:0'; tmp.innerHTML=`<div class="briefdoc"></div>`; document.body.appendChild(tmp); el=tmp.firstChild; el.innerHTML=briefHTML(pi)}
   st.textContent='Building the PDF…';
+  try{if(document.fonts&&document.fonts.ready)await document.fonts.ready}catch(_){}
   try{
     const er=el.getBoundingClientRect(), links=[...el.querySelectorAll('a[href^="http"]')].map(a=>({url:a.href,rects:[...a.getClientRects()].map(r=>({x:r.left-er.left,y:r.top-er.top,w:r.width,h:r.height}))}));
-    const canvas=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true});
+    const canvas=await html2canvas(el,{scale:2,backgroundColor:'#F4F2EC',useCORS:true});
     const {jsPDF}=window.jspdf; const pdf=new jsPDF({unit:'pt',format:'a4'});
     const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight();
     const pxPerPage=Math.floor(canvas.width*ph/pw);
     for(let y=0,page=0;y<canvas.height;y+=pxPerPage,page++){
       const h=Math.min(pxPerPage,canvas.height-y);
       const c=document.createElement('canvas'); c.width=canvas.width; c.height=h;
-      const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,h); ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
+      const ctx=c.getContext('2d'); ctx.fillStyle='#F4F2EC'; ctx.fillRect(0,0,c.width,h); ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
       if(page)pdf.addPage();
       pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,h*pw/canvas.width);
     }
@@ -19462,7 +19535,7 @@ document.addEventListener('click',async e=>{
     const has=tg.filter(n=>legsOf(n).length); if(has.length&&!confirm(`${has.join(', ')} already ${has.length>1?'have':'has'} legs. Replace them with ${P}’s?`))return;
     cur.t.legs=cur.t.legs.filter(l=>!tg.includes(l.person)); tg.forEach(n=>src.forEach(l=>cur.t.legs.push(cloneLeg(l,n))));
     cur.legCopy=[]; queueSave(); renderStep(); refreshDerived(); toast(`Copied to ${tg.length} ${tg.length>1?'people':'person'}`); return}
-  const pb=e.target.closest('[data-pbrief]'); if(pb&&cur){downloadPdf(+pb.dataset.pbrief); return}
+  const pb=e.target.closest('[data-pbrief]'); if(pb&&cur){briefPick=pb.dataset.pbrief==='all'?null:+pb.dataset.pbrief; const c=$('#briefCtl'); if(c)c.innerHTML=briefCtlHTML(); const br=$('#brief'); if(br)br.innerHTML=briefHTML(briefPickOK()); return}
   const cm=e.target.closest('[data-calmode]'); if(cm&&cur){calMode=cm.dataset.calmode; refreshTimes(`[data-calmode="${calMode}"]`); return}
   const cn=e.target.closest('[data-calnav]'); if(cn&&cur){const [y,m]=calView.split('-').map(Number); const d=new Date(Date.UTC(y,m-1+(+cn.dataset.calnav),1)); calView=d.toISOString().slice(0,7); refreshTimes(`[data-calnav="${cn.dataset.calnav}"]`); return}
   const cd=e.target.closest('[data-cal]'); if(cd&&cur){const iso=cd.dataset.cal; cur.times=cur.times||{}; const t=cur.times[iso];
@@ -19536,7 +19609,7 @@ document.addEventListener('click',async e=>{
   if(del){legCopyOne=null; const [key,ri]=del.dataset.del.split(':'); cur.t[key].splice(+ri,1); queueSave(); renderStep(); refreshDerived(); return}
   if(e.target.id==='copyMsg'){try{await navigator.clipboard.writeText(bookingMessage());toast('Message copied')}catch(_){
       const r=document.createRange(); r.selectNodeContents($('#bcMsg')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Selected. Press Ctrl+C or Cmd+C to copy')} return}
-  if(e.target.id==='dlPdf'){downloadPdf();return}
+  if(e.target.id==='dlPdf'){downloadPdf(briefPickOK());return}
   if(e.target.id==='startTrip'){startNew();return}
 });
 function startNew(){const t=newTrip(); trips.push(t); cur=t; persist(t); renderAll(); const n=document.querySelector('[data-f="tripName"]'); if(n)n.focus()}
