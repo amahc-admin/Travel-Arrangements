@@ -473,7 +473,7 @@ function wallIn(day,time,tz,outTz){const [y,mo,d]=day.split('-').map(Number), [H
 function legZones(t=cur){const T=t.t, d0=travellerNames(t)[0], home=p=>tzOf(((T.travellers||[]).find(r=>r.name===p)||{}).from)||'Australia/Sydney';
   const dest=(t.f.destination||'').split(/[,;]+/).map(tzOf).find(Boolean), out=new Map(), at={};
   (T.legs||[]).forEach(l=>{const p=l.person||d0; if(!(p in at))at[p]=home(p); const k=legKind(l.what);
-    if(k==='flight'){const dep=tzOf(l.from)||tzOf(l.where)||at[p]; out.set(l,dep); at[p]=tzOf(l.to)||(legDir(l.what)==='Return'?home(p):dest)||at[p]}
+    if(k==='flight'){const dep=tzOf(l.where)||tzOf(l.from)||at[p]; /* the departure place picked in Where wins over the From city */ out.set(l,dep); at[p]=tzOf(l.to)||(legDir(l.what)==='Return'?home(p):dest)||at[p]}
     else{const here=tzOf(l.where)||tzOf(l.hname)||at[p]; out.set(l,here); at[p]=here}});
   return out}
 function sydOf(l,zones){if(!/^\d{4}-\d\d-\d\d$/.test(l.day||'')||!/^\d\d:\d\d/.test(l.local||''))return null; const tz=(zones||legZones()).get(l); if(!tz)return null;
